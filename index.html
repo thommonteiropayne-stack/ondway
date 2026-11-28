@@ -216,7 +216,11 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     img: function (s) { return svg('<rect width="18" height="18" x="3" y="3" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>', s || 22); },
     users: function (s) { return svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>', s || 20); },
     card: function (s) { return svg('<rect width="20" height="14" x="2" y="5" rx="2"></rect><path d="M2 10h20"></path>', s || 20); },
-    clock: function (s) { return svg('<circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path>', s || 16); }
+    clock: function (s) { return svg('<circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path>', s || 16); },
+    chef: function (s) { return svg('<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"></path><path d="M6 17h12"></path>', s || 22); },
+    gear: function (s) { return svg('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle>', s || 22); },
+    truck: function (s) { return svg('<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle>', s || 18); },
+    store: function (s) { return svg('<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M2 7h20"></path><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"></path>', s || 22); }
   };
 
   // ---------- Utilidades ----------
@@ -245,6 +249,35 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     var linhas = ordem.map(function (k) { return m[k]; });
     return { linhas: linhas, total: linhas.reduce(function (s, x) { return s + x.valor; }, 0) };
   }
+  // Status de cada item do pedido: novo → (cozinha: preparo → caminho) → entregue
+  function stIt(p, i) { var e = p.est && p.est[i]; return e || (p.status === 'entregue' ? 'entregue' : 'novo'); }
+  function itensCoz(p) { return (p.itens || []).map(function (it, i) { return { it: it, i: i, st: stIt(p, i) }; }).filter(function (x) { return x.it.coz; }); }
+  function remapEst(p, manter) { var e = {}; manter.forEach(function (antigo, novo) { if (p.est && p.est[antigo]) e[novo] = p.est[antigo]; }); return e; }
+  function localPedido(p) { return p.balcao ? 'Balcão' : nomeGs(p.gs); }
+  function rotuloSt(p, i) {
+    var st = stIt(p, i), coz = (p.itens[i] || {}).coz;
+    if (st === 'entregue') return ['Entregue', 'status-unavailable'];
+    if (st === 'caminho') return [p.balcao ? 'Pronto no balcão' : 'A caminho', 'status-success'];
+    if (st === 'preparo') return ['Em preparo', 'status-info'];
+    return coz ? ['Aguardando cozinha', 'status-warning'] : ['Na barraca', 'status-warning'];
+  }
+  var ST_CLIENTE = { novo: 'Recebido', preparo: 'Em preparo', caminho: 'A caminho', entregue: 'Entregue' };
+  function cardapioVisivel() { return S.cardapio.filter(function (i) { return Number(i.preco) > 0; }); }
+  function servPct() { return S.config.servicoPct == null ? 10 : Number(S.config.servicoPct) || 0; }
+  // Valores do fechamento: consumo, desconto, 10% do garçom e total
+  function contaValores(consumo) {
+    var c = Math.round((Number(consumo) || 0) * 100) / 100, desc = Math.round(c * S.descPct) / 100, base = Math.round((c - desc) * 100) / 100;
+    var sp = S.semServico ? 0 : servPct(), serv = Math.round(base * sp) / 100;
+    return { consumo: c, descontoPct: S.descPct, desconto: desc, servicoPct: sp, servico: serv, total: Math.round((base + serv) * 100) / 100 };
+  }
+  function logoBarraca(px, estilo) {
+    return S.config.logo ? '<img src="' + esc(S.config.logo) + '" alt="' + esc(S.config.nome) + '" width="' + px + '" height="' + px + '" style="width:' + px + 'px;height:' + px + 'px;object-fit:contain;flex:none;display:block;' + (estilo || '') + '">' : '';
+  }
+  function accKey(t) { return 'ondway-' + BARRACA + '-acesso-' + t; }
+  function acessoDono() { return !!S.config.pinHash && LS.get(accKey('dono')) === S.config.pinHash; }
+  function hashCozinha(c) { return hashPin('cozinha:' + c); }
+  function acessoCozinha() { return !!S.config.cozinhaHash && LS.get(accKey('cozinha')) === S.config.cozinhaHash; }
+  function painelAtivo() { return (S.route.v === 'barraca' && acessoDono()) || (S.route.v === 'cozinha' && acessoCozinha()); }
   function somaPedidos(ps) { return ps.reduce(function (t, p) { return t + (Number(p.total) || 0); }, 0); }
   // Agrupa os pedidos de uma conta por pessoa (quem pediu o quê)
   function porPessoa(sess, pedidos) {
@@ -274,7 +307,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     db: null, semDb: false, erro: null, slow: false,
     okCard: false, okSess: false, okPed: false, okCfg: false, okFech: false,
     cardapio: [], sessoes: {}, pedidos: [], fechamentos: [],
-    config: { nome: 'Barraca', linhas: 3, colunas: 4 },
+    config: { nome: 'Barraca', linhas: 3, colunas: 4, servicoPct: 10 },
     route: { v: 'inicio' }, busy: false, top: false, modal: null,
     // cliente
     pid: pid, sid: null, nomeInput: LS.get('ondway-nome') || '', meuNome: LS.get('ondway-nome') || '',
@@ -286,7 +319,8 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     extras: {}, extForm: null, confirmExt: null,
     todosPedidos: [], recusa: null, rcVistos: null,
     editConta: false, pinOkAte: 0, pinIn: '', pinIn2: '', draft: {}, confirmCancel: null,
-    descPct: 0, descEdit: false, descIn: '', liberar: false, pinTroca: false, pinAtual: '', pinNovo: '', pinNovo2: ''
+    descPct: 0, descEdit: false, descIn: '', liberar: false, pinTroca: false, pinAtual: '', pinNovo: '', pinNovo2: '',
+    semServico: false, balcao: null, balcaoNome: '', cozIn: '', cozIn2: '', cozTroca: false, servIn: null
   };
   // Formulário de PIN reaproveitado (editar pedidos, desconto). Cria o PIN se ainda não existe.
   function formPin(cancelar, motivo) {
@@ -366,6 +400,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
   function parseRoute() {
     var h = (location.hash || '').replace(/^#/, '');
     if (h === 'barraca') return { v: 'barraca' };
+    if (h === 'cozinha') return { v: 'cozinha' };
     var m = h.match(/^gs-(\d{1,3})$/);
     if (m) return { v: 'cliente', gs: parseInt(m[1], 10) };
     return { v: 'inicio' };
@@ -403,7 +438,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     } catch (e) { if (testar) toast('Este navegador não liberou o som.'); }
   }
   function manterTelaAcesa() {
-    if (S.route.v !== 'barraca' || wakeLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    if (!painelAtivo() || wakeLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
     navigator.wakeLock.request('screen').then(function (l) {
       wakeLock = l; l.addEventListener('release', function () { wakeLock = null; });
     }).catch(function () {});
@@ -423,13 +458,27 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     } catch (e) {}
   }
   ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
-    document.addEventListener(ev, function () { if (S.route.v === 'barraca') { if (!somLiberado()) destravarSom(false); manterTelaAcesa(); } }, true);
+    document.addEventListener(ev, function () { if (painelAtivo()) { if (!somLiberado()) destravarSom(false); manterTelaAcesa(); } }, true);
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && S.route.v === 'barraca') { if (actx) destravarSom(false); manterTelaAcesa(); }
+    if (document.visibilityState === 'visible' && painelAtivo()) { if (actx) destravarSom(false); manterTelaAcesa(); }
   });
+  // Aviso curto (duas notas) quando a cozinha manda algo para a praia
+  function beepCurto() {
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    if (!somLiberado()) return;
+    try {
+      var m = actx.createGain(); m.gain.value = 0.8; m.connect(actx.destination);
+      [[1568, 0], [1175, 0.18]].forEach(function (n) {
+        var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + n[1];
+        o.type = 'triangle'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+        o.connect(g); g.connect(m); o.start(t); o.stop(t + 0.32);
+      });
+    } catch (e) {}
+  }
   function avisoSom() {
-    if (S.route.v !== 'barraca' || S.somAtivo) return '';
+    if (!painelAtivo() || S.somAtivo) return '';
     return '<button class="somalerta" data-a="som">' + I.sound(22) + '<span>Som desligado. Toque aqui para ligar o aviso de pedidos.</span></button>';
   }
 
@@ -458,16 +507,31 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
 
   // ---------- Telas: início ----------
   function viewInicio() {
-    var url1 = BASE_URL + '#gs-1';
-    return '<div class="wrap"><div class="hero">' + logo(34, true) +
-      '<div class="stack g8"><h1 style="font-size:30px">Seu pedido. Seu lugar. Seu tempo.</h1><p style="color:#DDF5F2;font-size:16px">Teste ao vivo · ' + esc(S.config.nome) + '</p></div></div><div class="flowbar"></div>' +
-      '<div class="pad stack g20">' + banners() +
-      '<div class="card stack g12"><p class="sec-t">1 · Celular do dono</p><p>Abra o painel da barraca para receber os pedidos.</p>' +
-      '<a class="btn btn-dark btn-lg btn-block" href="#barraca">Abrir painel da barraca</a></div>' +
-      '<div class="card stack g12"><p class="sec-t">2 · Celular do cliente</p><p>Aponte a câmera e peça daqui. Exemplo: Guarda-sol 1.</p>' +
-      '<div class="qr" data-qr="' + esc(url1) + '" data-size="200"></div>' +
-      '<a class="btn btn-ghost btn-block" href="#gs-1">Abrir aqui como cliente</a></div>' +
-      '<div class="banner soft">Sem filas. Sem precisar sair do lugar. O cliente não instala nada nem faz cadastro.</div></div>' + rodape() + '</div>';
+    function opcao(href, cls, icone, titulo, sub) {
+      return '<a class="btn ' + cls + ' btn-lg btn-block" style="min-height:76px;justify-content:flex-start;gap:14px;text-align:left" href="' + href + '">' + icone +
+        '<span class="stack" style="gap:2px"><span style="font-size:18px">' + titulo + '</span><span style="font-size:13px;font-weight:500;opacity:.85">' + sub + '</span></span></a>';
+    }
+    return '<div class="wrap pad stack g20" style="padding-top:36px">' +
+      '<div class="stack g12" style="align-items:center;text-align:center">' + (logoBarraca(120) || logo(30)) +
+      '<h1 style="font-size:28px">' + esc(S.config.nome) + '</h1><p class="muted">Como este aparelho vai ser usado?</p></div>' + banners() +
+      opcao('#barraca', 'btn-primary', I.store(28), 'Barraca', 'Pedidos, mapa, contas e relatório') +
+      opcao('#cozinha', 'btn-dark', I.chef(28), 'Cozinha', 'Pedidos para preparar e enviar') +
+      '<p class="muted" style="font-size:13px;text-align:center">As duas telas pedem código de acesso. Os clientes pedem pelo QR Code do guarda-sol.</p>' + rodape() + '</div>';
+  }
+
+  // Login da barraca (PIN do dono) e da cozinha (código da cozinha); fica salvo no aparelho
+  function viewLogin(tipo) {
+    var dono = tipo === 'dono', atual = dono ? S.config.pinHash : S.config.cozinhaHash;
+    var h = '<div class="wrap pad stack g20" style="padding-top:32px">' + '<div class="row g12">' + logoBarraca(56) + '<div class="stack" style="gap:2px">' + logo(16) + '<span class="muted" style="font-size:14px">' + esc(S.config.nome) + '</span></div></div>' + banners();
+    if (!S.okCfg) return h + '<p class="muted">Carregando…</p></div>';
+    h += '<div class="stack g8"><h1>' + (dono ? 'Painel da barraca' : 'Tela da cozinha') + '</h1>';
+    if (!dono && !atual) return h + '<p class="muted">A cozinha ainda não tem código de acesso. No painel da barraca, vá em <strong>Ajustes → Código da cozinha</strong> e crie um.</p></div><a class="btn btn-ghost btn-block" href="#">Voltar</a></div>';
+    var criar = dono && !atual;
+    h += '<p class="muted">' + (criar ? 'Primeiro acesso: crie o PIN do dono, de 4 a 6 números. Ele também será pedido para editar ou cancelar pedidos, dar desconto e liberar o celular de um cliente.' : dono ? 'Digite o PIN do dono para abrir o painel neste aparelho.' : 'Digite o código da cozinha para abrir a tela neste aparelho.') + '</p></div>';
+    return h + '<form data-form="login" class="stack g12"><div><label class="lbl" for="pin1">' + (criar ? 'Novo PIN' : dono ? 'PIN do dono' : 'Código da cozinha') + '</label><input class="input" id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-bind="pinIn" value="' + esc(S.pinIn) + '"></div>' +
+      (criar ? '<div><label class="lbl" for="pin2">Repita o PIN</label><input class="input" id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-bind="pinIn2" value="' + esc(S.pinIn2) + '"></div>' : '') +
+      '<button class="btn btn-primary btn-lg btn-block" type="submit"' + (S.busy ? ' disabled' : '') + '>' + (criar ? 'Criar PIN e entrar' : 'Entrar') + '</button></form>' +
+      '<a class="btn btn-ghost btn-block" href="#">Voltar</a></div>';
   }
 
   // ---------- Telas: cliente ----------
@@ -486,7 +550,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
 
   function viewBoasVindas(n, sess) {
     var aberta = sess && sess.aberta;
-    return '<div class="wrap"><div class="hero">' + logo(28, true) +
+    return '<div class="wrap"><div class="hero">' + (logoBarraca(96, 'background:#fff;border-radius:999px') || logo(28, true)) +
       '<div class="stack g12"><div style="font-family:var(--font-heading);font-weight:800;font-size:30px;line-height:1.15">' + esc(S.config.nome) + '</div>' +
       '<div class="gschip" style="background:var(--color-secondary-dark)">' + I.pin(18) + ' Guarda-sol ' + pad2(n) + '</div></div></div><div class="flowbar"></div>' +
       '<form data-form="entrar" class="pad stack g20" style="padding-top:24px">' + banners() +
@@ -499,7 +563,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
   }
 
   function viewEncerrada(n, tipo) {
-    var h = '<div class="wrap pad stack g20" style="padding-top:32px">' + logo(26) + banners() +
+    var h = '<div class="wrap pad stack g20" style="padding-top:32px">' + (logoBarraca(88) || logo(26)) + banners() +
       '<div class="stack g12"><span style="color:var(--color-success)">' + I.check(40) + '</span>' +
       '<h1>' + (tipo === 'parcial' ? 'Sua parte foi paga' : 'Conta fechada') + '</h1><p class="muted">Obrigado pela visita à ' + esc(S.config.nome) + '. Volte sempre!</p></div>' +
       '<div class="banner soft">Os pedidos por este celular foram encerrados. Se quiser pedir de novo, chame o garçom para liberar.</div>';
@@ -523,7 +587,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
   }
 
   function headerCliente(n, sess, extra) {
-    return '<header class="top stack g12"><div class="row between g10">' +
+    return '<header class="top stack g12"><div class="row g10">' + logoBarraca(44) +
       '<div class="stack g4" style="min-width:0"><div class="disp" style="font-weight:800;font-size:19px">' + esc(S.config.nome) + '</div>' +
       '<div class="loc">' + I.pin(16) + ' Guarda-sol ' + pad2(n) + ' · ' + esc(S.meuNome || sess.nome) + '</div></div>' +
       '</div>' + (extra || '') + '</header>';
@@ -531,8 +595,8 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
 
   function categorias() {
     var cats = ['Tudo'];
-    if (S.cardapio.some(function (i) { return i.destaque; })) cats.push('Destaques');
-    S.cardapio.forEach(function (i) { var c = i.cat || 'Outros'; if (cats.indexOf(c) < 0) cats.push(c); });
+    if (cardapioVisivel().some(function (i) { return i.destaque; })) cats.push('Destaques');
+    cardapioVisivel().forEach(function (i) { var c = i.cat || 'Outros'; if (cats.indexOf(c) < 0) cats.push(c); });
     return cats;
   }
 
@@ -570,17 +634,17 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     }).join('') + '</nav>';
     var body = '';
     if (!S.okCard) body = '<p class="muted">Carregando cardápio…</p>';
-    else if (!S.cardapio.length) body = '<div class="banner soft">O cardápio ainda está sendo preparado. Chame o garçom para pedir.</div>';
+    else if (!cardapioVisivel().length) body = '<div class="banner soft">O cardápio ainda está sendo preparado. Chame o garçom para pedir.</div>';
     else {
-      var secoes = [];
+      var secoes = [], vis = cardapioVisivel();
       if (cat === 'Tudo') {
-        var dest = S.cardapio.filter(function (i) { return i.destaque; });
+        var dest = vis.filter(function (i) { return i.destaque; });
         if (dest.length) secoes.push(['Destaques', dest, true]);
         cats.slice(1).filter(function (c) { return c !== 'Destaques'; }).forEach(function (c) {
-          secoes.push([c, S.cardapio.filter(function (i) { return (i.cat || 'Outros') === c; }), false]);
+          secoes.push([c, vis.filter(function (i) { return (i.cat || 'Outros') === c; }), false]);
         });
-      } else if (cat === 'Destaques') secoes.push(['Destaques', S.cardapio.filter(function (i) { return i.destaque; }), true]);
-      else secoes.push([cat, S.cardapio.filter(function (i) { return (i.cat || 'Outros') === cat; }), false]);
+      } else if (cat === 'Destaques') secoes.push(['Destaques', vis.filter(function (i) { return i.destaque; }), true]);
+      else secoes.push([cat, vis.filter(function (i) { return (i.cat || 'Outros') === cat; }), false]);
       body = secoes.map(function (s) {
         return '<section class="stack"><h2 style="margin-top:12px;font-size:18px">' + esc(s[0]) + '</h2>' + s[1].map(function (i) { return itemCliente(i, s[2]); }).join('') + '</section>';
       }).join('');
@@ -630,7 +694,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     else if (g.pago > 0) st = '<span class="status status-info">Pagou ' + brl(g.pago) + '</span>';
     var acao = '';
     if (comAcoesDono && g.abertos.length) {
-      acao = '<button class="btn btn-secondary btn-block" data-a="pagarParte" data-k="' + esc(g.key) + '"' + (S.busy ? ' disabled' : '') + '>' + I.receipt(18) + ' Receber só de ' + esc(g.nome) + ' · ' + brl(comDesconto(g.emAberto)) + (S.descPct ? ' (−' + S.descPct + '%)' : '') + '</button>';
+      acao = '<button class="btn btn-secondary btn-block" data-a="pagarParte" data-k="' + esc(g.key) + '"' + (S.busy ? ' disabled' : '') + '>' + I.receipt(18) + ' Receber só de ' + esc(g.nome) + ' · ' + brl(contaValores(g.emAberto).total) + '</button>';
     }
     return '<div class="pessoa' + (eu ? ' eu' : '') + '"><div class="row between g8"><div class="disp" style="font-weight:700;font-size:17px">' + esc(g.nome) + (eu ? ' <span class="muted" style="font-weight:500;font-size:14px">(você)</span>' : '') + '</div>' + st + '</div>' +
       linhas + (g.pedidos.length ? '<div class="hr"></div><div class="line"><strong>Em aberto</strong><strong class="v">' + brl(g.emAberto) + '</strong></div>' : '') + acao + '</div>';
@@ -647,13 +711,23 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       '<div class="loc">' + I.pin(16) + ' Guarda-sol ' + pad2(n) + '</div></div>';
     if (S.enviado) h += '<div class="banner ok stack g4"><span class="row g8">' + I.check(20) + ' Pedido enviado com sucesso!</span><span style="font-weight:400">Agora é só aguardar. O estabelecimento já recebeu seu pedido ' + esc(S.enviado) + '.</span></div>';
     h += '</header><main class="stack g16" style="padding:14px 16px 20px">' + banners() + bannersRecusa() + statusChamado(sess);
+    var andamento = ps.filter(function (p) { return p.pid === S.pid && p.status === 'novo'; }).sort(function (a, b) { return (a.criadoEm || 0) - (b.criadoEm || 0); });
+    if (andamento.length) h += '<section class="card stack g10"><h2 style="font-size:17px">Acompanhe seu pedido</h2>' + andamento.map(function (p) {
+      return '<div class="stack g6"><span class="muted num" style="font-size:12px">Pedido ' + codigo(p.id) + ' · ' + hora(p.criadoEm) + '</span>' + (p.itens || []).map(function (it, i) {
+        var st = stIt(p, i), cls = st === 'entregue' ? 'status-unavailable' : st === 'caminho' ? 'status-success' : st === 'preparo' ? 'status-info' : 'status-warning';
+        return '<div class="row between g8"><span style="font-size:15px' + (st === 'entregue' ? ';color:var(--color-text-muted)' : '') + '">' + esc(it.qtd) + '× ' + esc(it.nome) + (it.opcao ? ' · ' + esc(it.opcao) : '') + '</span><span class="status ' + cls + '" style="font-size:12px;flex:none">' + (st === 'entregue' ? I.check(13) + ' ' : st === 'caminho' ? I.truck(13) + ' ' : '') + ST_CLIENTE[st] + '</span></div>';
+      }).join('') + '</div>';
+    }).join('<div class="hr"></div>') + '</section>';
     h += pessoaCard(meu || { key: 'eu', nome: S.meuNome || 'Você', pedidos: [], abertos: [], pagos: [], emAberto: 0, pago: 0, itens: { linhas: [] } }, true, false);
     if (outros.length) h += '<p class="sec-t" style="margin-top:4px">Também neste guarda-sol</p>' + outros.map(function (g) { return pessoaCard(g, false, false); }).join('');
-    h += '<section class="card stack g10"><div class="line" style="align-items:baseline"><span style="font-weight:600">Total em aberto do guarda-sol</span><span class="big-total">' + brl(emAberto) + '</span></div>' +
+    var spC = servPct(), servC = Math.round(emAberto * spC) / 100, totC = Math.round((emAberto + servC) * 100) / 100;
+    h += '<section class="card stack g10"><div class="line"><span>Consumo do guarda-sol</span><span class="v">' + brl(emAberto) + '</span></div>' +
+      (spC > 0 ? '<div class="line"><span>Serviço do garçom (' + spC + '%)</span><span class="v">' + brl(servC) + '</span></div>' : '') +
+      '<div class="line" style="align-items:baseline"><span style="font-weight:600">Total em aberto</span><span class="big-total">' + brl(totC) + '</span></div>' +
       '<div class="hr"></div><div class="row between g12"><span style="font-size:15px">Dividir entre</span>' +
       '<div class="stepper"><button class="sbtn" data-a="pagantes" data-d="-1" aria-label="Menos uma pessoa">' + I.minus() + '</button><span class="qtd">' + pagantes + '</span>' +
       '<button class="sbtn dark" data-a="pagantes" data-d="1" aria-label="Mais uma pessoa">' + I.plus(18) + '</button></div></div>' +
-      '<div class="line" style="align-items:baseline"><span class="muted">Cada pessoa paga</span><span class="big-total" style="color:var(--color-secondary-dark)">' + brl(emAberto / pagantes) + '</span></div></section>' +
+      '<div class="line" style="align-items:baseline"><span class="muted">Cada pessoa paga</span><span class="big-total" style="color:var(--color-secondary-dark)">' + brl(totC / pagantes) + '</span></div></section>' +
       '<button class="linkbtn" style="align-self:center" data-a="cview" data-v="menu">' + I.plus(18) + ' Pedir mais</button>' +
       '<button class="btn btn-primary btn-lg btn-block" data-a="navFechar"' + (emAberto > 0 ? '' : ' disabled') + '>' + I.receipt(20) + ' Fechar a conta</button>' +
       '<p class="muted" style="font-size:13px;text-align:center">Solicitar o fechamento não é o pagamento. A equipe confere e você paga na barraca.</p>' +
@@ -668,11 +742,12 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     var meu = grupos.filter(function (g) { return g.pid === S.pid; })[0];
     var emAberto = grupos.reduce(function (t, g) { return t + g.emAberto; }, 0);
     var temOutros = grupos.some(function (g) { return g.pid !== S.pid && g.emAberto > 0; });
+    var fator = 1 + servPct() / 100;
     return '<div class="modal-bg" data-a="fecharModal"><div class="modal stack g12" role="dialog" aria-modal="true" aria-labelledby="mt" data-stop="1">' +
       '<h2 id="mt">Deseja solicitar o fechamento da sua conta?</h2>' +
-      '<p class="muted" style="font-size:14px">A equipe confere os pedidos e você paga na barraca.</p>' +
-      '<button class="btn btn-primary btn-lg btn-block" style="justify-content:space-between" data-a="pedirFechamento" data-t="conta"><span>Sim, fechar o guarda-sol inteiro</span><span class="num">' + brl(emAberto) + '</span></button>' +
-      (temOutros && meu && meu.emAberto > 0 ? '<button class="btn btn-secondary btn-lg btn-block" style="justify-content:space-between" data-a="pedirFechamento" data-t="parcial"><span>Só a minha parte</span><span class="num">' + brl(meu.emAberto) + '</span></button>' : '') +
+      '<p class="muted" style="font-size:14px">A equipe confere os pedidos e você paga na barraca.' + (servPct() > 0 ? ' Os valores já incluem os ' + servPct() + '% do garçom.' : '') + '</p>' +
+      '<button class="btn btn-primary btn-lg btn-block" style="justify-content:space-between" data-a="pedirFechamento" data-t="conta"><span>Sim, fechar o guarda-sol inteiro</span><span class="num">' + brl(emAberto * fator) + '</span></button>' +
+      (temOutros && meu && meu.emAberto > 0 ? '<button class="btn btn-secondary btn-lg btn-block" style="justify-content:space-between" data-a="pedirFechamento" data-t="parcial"><span>Só a minha parte</span><span class="num">' + brl(meu.emAberto * fator) + '</span></button>' : '') +
       '<button class="btn btn-ghost btn-block" data-a="fecharModal">Voltar ao cardápio</button></div></div>';
   }
 
@@ -693,7 +768,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     return 'ocupado';
   }
   function headerBarraca(titulo, direita) {
-    return '<header class="top row between g12"><div class="stack" style="gap:2px"><div class="row g8">' + logo(14) + '<span class="muted" style="font-size:13px">· ' + esc(S.config.nome) + '</span></div><h1 style="font-size:26px">' + esc(titulo) + '</h1></div>' + (direita || '') + '</header>';
+    return '<header class="top row between g12"><div class="row g10" style="min-width:0">' + logoBarraca(40) + '<div class="stack" style="gap:2px;min-width:0"><div class="row g8">' + logo(14) + '<span class="muted" style="font-size:13px">· ' + esc(S.config.nome) + '</span></div><h1 style="font-size:26px">' + esc(titulo) + '</h1></div></div>' + (direita || '') + '</header>';
   }
   function navBarraca() {
     var badge = pedidosNovos().length + chamadosAbertos().length;
@@ -702,11 +777,12 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         (t === 'pedidos' && badge ? '<span class="dot">' + badge + '</span>' : '') + label + '</button>';
     }
     return '<nav class="nav" aria-label="Menu da barraca"><div class="inner">' +
-      b('pedidos', 'Pedidos', I.bag()) + b('mapa', 'Mapa', I.map()) + b('cardapio', 'Cardápio', I.utensils()) + b('relatorio', 'Relatório', I.chart()) + b('qr', 'QR Codes', I.qr()) +
+      b('pedidos', 'Pedidos', I.bag()) + b('mapa', 'Mapa', I.map()) + b('cardapio', 'Cardápio', I.utensils()) + b('relatorio', 'Relatório', I.chart()) + b('qr', 'Ajustes', I.gear()) +
       '</div></nav>';
   }
   function viewBarraca() {
     if (S.fecharGs != null) return viewFechar();
+    if (S.balcao) return viewBalcao();
     var c = S.tab === 'mapa' ? tabMapa() : S.tab === 'cardapio' ? tabCardapio() : S.tab === 'qr' ? tabQr() : S.tab === 'relatorio' ? tabRelatorio() : tabPedidos();
     var av = avisoSom();
     if (av) c = c.replace('</header>', '</header><div style="padding:12px 16px 0">' + av + '</div>');
@@ -736,29 +812,102 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
           '<button class="btn btn-secondary btn-sm" style="flex:none" data-a="atender" data-gs="' + s.gs + '">Indo!</button></div>';
       }).join('') + '</section>';
     }
-    h += '<section class="stack g12"><h2 class="sec-t">Novos pedidos (' + nv.length + ')</h2>';
+    h += '<button class="btn btn-secondary btn-block" data-a="balcaoAbrir">' + I.store(20) + ' Lançar pedido de balcão</button>';
+    h += '<section class="stack g12"><h2 class="sec-t">Pedidos em andamento (' + nv.length + ')</h2>';
     if (!nv.length && !loading()) h += '<div class="banner soft">Nenhum pedido novo. Você será avisado com som e vibração quando chegar um. Deixe o volume do celular alto e esta tela aberta.</div>';
-    h += nv.map(function (p) {
-      return '<article class="card-strong stack g12"><div class="row between g8"><div class="row g8" style="flex-wrap:wrap">' +
-        '<span class="gschip" style="padding:6px 12px;font-size:15px' + (infoGs(p.gs).tipo === 'montado' ? '' : ';background:var(--color-info)') + '">' + esc(nomeGs(p.gs)) + '</span>' +
-        '<span style="font-weight:600">' + esc(p.quem || p.nome) + '</span></div><span class="muted num" style="font-size:13px">' + codigo(p.id) + ' · ' + minAgo(p.criadoEm) + '</span></div>' +
-        (descGs(p.gs) ? '<div class="banner ' + (infoGs(p.gs).tipo === 'solto' ? 'warn' : 'info') + ' row g8">' + I.pin(16) + ' ' + esc(descGs(p.gs)) + '</div>' : '') +
-        '<div class="stack g4" style="font-size:17px;font-weight:600">' + (p.itens || []).map(function (it) {
-          return '<div>' + esc(it.qtd) + '× ' + esc(it.nome) + (it.opcao ? ' · ' + esc(it.opcao) : '') + '</div>';
-        }).join('') + '</div>' +
-        (p.obs ? '<div class="banner soft">Obs.: ' + esc(p.obs) + '</div>' : '') +
-        (p.recusa ? '<div class="banner soft" style="font-size:13px">Recusado antes: ' + esc(juntar(p.recusa.itens || [])) + '</div>' : '') +
-        (S.recusa && S.recusa.id === p.id ? painelRecusa(p) :
-          '<div class="row g8"><button class="btn btn-primary" style="flex:2" data-a="entregue" data-id="' + esc(p.id) + '">' + I.check() + ' Entregue</button>' +
-          '<button class="btn btn-outline-danger" style="flex:1" data-a="rcAbrir" data-id="' + esc(p.id) + '">Recusar</button></div>') + '</article>';
-    }).join('') + '</section>';
+    h += nv.map(cardPedidoDono).join('') + '</section>';
     var entregues = S.pedidos.filter(function (p) { return p.status === 'entregue'; }).slice(0, 5);
     if (entregues.length) {
       h += '<section class="stack g8"><h2 class="sec-t">Entregues recentemente</h2>' + entregues.map(function (p) {
-        return '<div class="line muted" style="font-size:14px"><span>' + esc(nomeGs(p.gs)) + ' · ' + esc(p.quem || p.nome) + ' · ' + (p.itens || []).map(function (it) { return it.qtd + '× ' + esc(it.nome); }).join(', ') + '</span><span class="v">' + brl(p.total) + '</span></div>';
+        return '<div class="line muted" style="font-size:14px"><span>' + esc(localPedido(p)) + ' · ' + esc(p.quem || p.nome) + ' · ' + (p.itens || []).map(function (it) { return it.qtd + '× ' + esc(it.nome); }).join(', ') + '</span><span class="v">' + brl(p.total) + '</span></div>';
       }).join('') + '</section>';
     }
     return h + '</main>';
+  }
+
+  function chipLocal(p) {
+    var cor = p.balcao ? ';background:var(--color-primary)' : (infoGs(p.gs).tipo === 'montado' ? '' : ';background:var(--color-info)');
+    return '<span class="gschip" style="padding:6px 12px;font-size:15px' + cor + '">' + (p.balcao ? I.store(16) + ' ' : '') + esc(localPedido(p)) + '</span>';
+  }
+  function cardPedidoDono(p) {
+    var its = p.itens || [], faltam = its.filter(function (it, i) { return stIt(p, i) !== 'entregue'; }).length;
+    var h = '<article class="card-strong stack g12"><div class="row between g8"><div class="row g8" style="flex-wrap:wrap">' + chipLocal(p) +
+      '<span style="font-weight:600">' + esc(p.quem || p.nome) + '</span>' + (p.balcao ? '<span class="status status-success">Pago</span>' : '') + '</div><span class="muted num" style="font-size:13px">' + codigo(p.id) + ' · ' + minAgo(p.criadoEm) + '</span></div>' +
+      (!p.balcao && descGs(p.gs) ? '<div class="banner ' + (infoGs(p.gs).tipo === 'solto' ? 'warn' : 'info') + ' row g8">' + I.pin(16) + ' ' + esc(descGs(p.gs)) + '</div>' : '');
+    h += '<div class="stack g8">' + its.map(function (it, i) {
+      var st = stIt(p, i), r = rotuloSt(p, i), feito = st === 'entregue';
+      return '<div class="row g8" style="align-items:center' + (feito ? ';opacity:.55' : '') + '"><div class="stack" style="flex:1;min-width:0;gap:4px"><span style="font-size:17px;font-weight:600' + (feito ? ';text-decoration:line-through' : '') + '">' + esc(it.qtd) + '× ' + esc(it.nome) + (it.opcao ? ' · ' + esc(it.opcao) : '') + '</span>' +
+        '<span class="status ' + r[1] + '" style="align-self:flex-start;font-size:12px">' + (st === 'caminho' ? I.truck(14) + ' ' : it.coz && !feito ? I.chef(14) + ' ' : feito ? I.check(14) + ' ' : '') + r[0] + '</span></div>' +
+        (feito ? '' : '<button class="btn btn-sm ' + (st === 'caminho' || !it.coz ? 'btn-secondary' : 'btn-ghost') + '" style="flex:none" data-a="entregueItem" data-id="' + esc(p.id) + '" data-i="' + i + '">Entregue</button>') + '</div>';
+    }).join('') + '</div>' +
+      (p.obs ? '<div class="banner soft">Obs.: ' + esc(p.obs) + '</div>' : '') +
+      (p.recusa ? '<div class="banner soft" style="font-size:13px">Recusado antes: ' + esc(juntar(p.recusa.itens || [])) + '</div>' : '');
+    if (S.recusa && S.recusa.id === p.id) return h + painelRecusa(p) + '</article>';
+    return h + '<div class="row g8"><button class="btn btn-primary" style="flex:2" data-a="entregue" data-id="' + esc(p.id) + '">' + I.check() + (faltam > 1 && faltam < its.length ? ' Entregar o resto' : ' Tudo entregue') + '</button>' +
+      (p.balcao ? '' : '<button class="btn btn-outline-danger" style="flex:1" data-a="rcAbrir" data-id="' + esc(p.id) + '">Recusar</button>') + '</div></article>';
+  }
+
+  // ---------- Tela da cozinha ----------
+  function viewCozinha() {
+    var ps = S.pedidos.slice().sort(function (a, b) { return (a.criadoEm || 0) - (b.criadoEm || 0); });
+    var novos = ps.filter(function (p) { return itensCoz(p).some(function (x) { return x.st === 'novo'; }); });
+    var prep = ps.filter(function (p) { return itensCoz(p).some(function (x) { return x.st === 'preparo'; }); });
+    var env = S.pedidos.filter(function (p) { var xs = itensCoz(p); return xs.length && xs.every(function (x) { return x.st === 'caminho' || x.st === 'entregue'; }); })
+      .sort(function (a, b) { return (b.caminhoEm || b.criadoEm || 0) - (a.caminhoEm || a.criadoEm || 0); }).slice(0, 6);
+    var som = S.somAtivo ? '<button class="status status-success" style="border:none;cursor:pointer;min-height:36px" data-a="som">' + I.sound(16) + ' Som ligado · testar</button>' : '<span class="status status-danger">' + I.sound(16) + ' Som desligado</span>';
+    var h = '<div class="wrap"><header class="top row between g12"><div class="row g10" style="min-width:0">' + logoBarraca(40) + '<div class="stack" style="gap:2px"><div class="row g8">' + logo(14) + '<span class="muted" style="font-size:13px">· ' + esc(S.config.nome) + '</span></div><h1 style="font-size:26px">Cozinha</h1></div></div>' + som + '</header>' +
+      (avisoSom() ? '<div style="padding:12px 16px 0">' + avisoSom() + '</div>' : '') +
+      '<main class="stack g20" style="padding:16px">' + banners() + (loading() ? '<p class="muted">Conectando…</p>' : '');
+    function card(p, fase) {
+      var xs = itensCoz(p).filter(function (x) { return x.st === fase; });
+      var c = '<article class="card-strong stack g12"' + (fase === 'novo' ? ' style="border-color:var(--color-warning)"' : '') + '><div class="row between g8"><div class="row g8" style="flex-wrap:wrap">' + chipLocal(p) +
+        '<span style="font-weight:600">' + esc(p.quem || p.nome) + '</span></div><span class="muted num" style="font-size:13px">' + codigo(p.id) + ' · ' + minAgo(fase === 'preparo' ? (p.preparoEm || p.criadoEm) : p.criadoEm) + '</span></div>' +
+        '<div class="stack g8">' + xs.map(function (x) {
+          return '<div class="row g8" style="align-items:center"><span style="flex:1;font-size:20px;font-weight:700">' + esc(x.it.qtd) + '× ' + esc(x.it.nome) + (x.it.opcao ? ' · ' + esc(x.it.opcao) : '') + '</span>' +
+            (fase === 'preparo' && xs.length > 1 ? '<button class="btn btn-ghost btn-sm" style="flex:none" data-a="cozEnviarItem" data-id="' + esc(p.id) + '" data-i="' + x.i + '">Enviar só este</button>' : '') + '</div>';
+        }).join('') + '</div>' + (p.obs ? '<div class="banner soft">Obs.: ' + esc(p.obs) + '</div>' : '');
+      if (fase === 'novo') c += '<button class="btn btn-primary btn-lg btn-block" data-a="cozPreparo" data-id="' + esc(p.id) + '"' + (S.busy ? ' disabled' : '') + '>' + I.chef(20) + ' Iniciar preparo</button>';
+      else c += '<button class="btn btn-dark btn-lg btn-block" data-a="cozEnviar" data-id="' + esc(p.id) + '"' + (S.busy ? ' disabled' : '') + '>' + I.truck(20) + (p.balcao ? ' Pronto para retirar no balcão' : ' Enviar para a praia') + '</button>';
+      return c + '</article>';
+    }
+    h += '<section class="stack g12"><h2 class="sec-t">Novos (' + novos.length + ')</h2>' +
+      (novos.length ? novos.map(function (p) { return card(p, 'novo'); }).join('') : (!loading() ? '<div class="banner soft">Nenhum pedido novo para a cozinha. Você será avisado com som e vibração quando chegar um. Deixe esta tela aberta e o volume alto.</div>' : '')) + '</section>';
+    h += '<section class="stack g12"><h2 class="sec-t">Em preparo (' + prep.length + ')</h2>' + (prep.length ? prep.map(function (p) { return card(p, 'preparo'); }).join('') : '<p class="muted" style="font-size:14px">Nada em preparo.</p>') + '</section>';
+    if (env.length) h += '<section class="stack g8"><h2 class="sec-t">Enviados recentemente</h2>' + env.map(function (p) {
+      return '<div class="line muted" style="font-size:14px"><span>' + esc(localPedido(p)) + ' · ' + esc(p.quem || p.nome) + ' · ' + itensCoz(p).map(function (x) { return x.it.qtd + '× ' + esc(x.it.nome); }).join(', ') + '</span><span class="v">' + (p.caminhoEm ? hora(p.caminhoEm) : '') + '</span></div>';
+    }).join('') + '</section>';
+    return h + '<button class="btn btn-ghost btn-block" data-a="sair" data-t="cozinha">Sair desta tela</button></main></div>';
+  }
+
+  // ---------- Pedido de balcão (retirado e pago na hora, sem 10%) ----------
+  function viewBalcao() {
+    var tot = S.cart.reduce(function (t, c) { return t + c.qtd * c.preco; }, 0), qtd = S.cart.reduce(function (t, c) { return t + c.qtd; }, 0);
+    var topo = '<header class="top stack g8"><button class="linkbtn" data-a="' + (S.balcao === 'revisar' ? 'balcaoMenu' : 'balcaoSair') + '">' + I.back() + (S.balcao === 'revisar' ? ' Voltar ao cardápio' : ' Voltar ao painel') + '</button><h1>Pedido de balcão</h1>' +
+      '<p class="muted" style="font-size:14px">Para quem pede e paga direto na barraca. Não cobra os 10% do garçom.</p>';
+    if (S.balcao === 'revisar') {
+      var formas = ['Pix', 'Cartão', 'Dinheiro'];
+      return '<div class="wrap">' + topo + '</header><main class="stack g16" style="padding:8px 16px 20px">' + banners() +
+        (S.cart.length ? '<div>' + S.cart.map(function (c, idx) {
+          return '<div class="row g12" style="padding:12px 0;border-bottom:1px solid var(--color-border)"><div class="stack" style="flex:1;min-width:0;gap:3px"><div style="font-weight:600;font-size:16px">' + esc(c.nome) + (c.opcao ? ' · ' + esc(c.opcao) : '') + '</div><div class="num" style="font-weight:700;font-size:15px">' + brl(c.qtd * c.preco) + '</div></div>' +
+            '<div class="stepper"><button class="sbtn" data-a="qtd" data-i="' + idx + '" data-d="-1" aria-label="Diminuir ' + esc(c.nome) + '">' + I.minus() + '</button><span class="qtd">' + c.qtd + '</span><button class="sbtn teal" data-a="qtd" data-i="' + idx + '" data-d="1" aria-label="Aumentar ' + esc(c.nome) + '">' + I.plus(18) + '</button></div></div>';
+        }).join('') + '</div>' : '<p class="muted">Nenhum item. Volte ao cardápio para escolher.</p>') +
+        '<div><label class="lbl" for="bal-nome">Nome do cliente (opcional)</label><input class="input" id="bal-nome" data-bind="balcaoNome" value="' + esc(S.balcaoNome) + '" placeholder="Para chamar quando ficar pronto" maxlength="40"></div>' +
+        '<div><label class="lbl" for="obs">Observação (opcional)</label><input class="input" id="obs" data-bind="obs" value="' + esc(S.obs) + '" placeholder="Ex.: sem cebola" maxlength="200"></div>' +
+        '<fieldset style="margin:0;padding:0;border:none"><legend class="lbl" style="padding:0">Forma de pagamento</legend><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' + formas.map(function (f) {
+          return '<button class="opt solid' + (S.pagamento === f ? ' on' : '') + '" style="min-height:48px;font-size:15px" aria-pressed="' + (S.pagamento === f) + '" data-a="pagamento" data-f="' + f + '">' + f + '</button>';
+        }).join('') + '</div></fieldset>' +
+        (S.cart.some(function (c) { var it = S.cardapio.filter(function (x) { return x.id === c.id; })[0]; return it && it.cozinha; }) ? '<div class="banner info row g8">' + I.chef(18) + ' Os itens de cozinha vão direto para a tela da cozinha.</div>' : '') +
+        '<div style="height:120px"></div></main><div class="bottom"><div class="inner"><button class="btn btn-primary btn-lg btn-block" data-a="balcaoLancar"' + (!S.cart.length || S.busy ? ' disabled' : '') + '>' + I.check(22) + ' Recebi ' + brl(tot) + ' · lançar</button></div></div></div>';
+    }
+    var cats = ['Tudo'];
+    cardapioVisivel().forEach(function (i) { var c = i.cat || 'Outros'; if (cats.indexOf(c) < 0) cats.push(c); });
+    var cat = cats.indexOf(S.cat) >= 0 ? S.cat : 'Tudo';
+    var chips = '<nav class="chips" aria-label="Categorias">' + cats.map(function (c) { return '<button class="pill' + (c === cat ? ' on' : '') + '" data-a="cat" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</nav>';
+    var lista = cardapioVisivel().filter(function (i) { return cat === 'Tudo' || (i.cat || 'Outros') === cat; });
+    return '<div class="wrap">' + topo + chips + '</header><main class="stack" style="padding:8px 16px 20px">' + banners() +
+      (lista.length ? lista.map(function (i) { return itemCliente(i, true); }).join('') : '<div class="banner soft">Nenhum item com preço no cardápio ainda.</div>') +
+      '<div class="space-bar"></div></main>' +
+      (qtd ? '<div class="bottom"><div class="inner"><button class="btn btn-primary btn-lg btn-block" style="justify-content:space-between" data-a="balcaoRevisar"><span>' + qtd + ' ite' + (qtd > 1 ? 'ns' : 'm') + ' · revisar e receber</span><span class="num">' + brl(tot) + '</span></button></div></div>' : '') + '</div>';
   }
 
   // Recusa total ou parcial de um pedido novo (acabou, não está gelado, outro motivo)
@@ -768,6 +917,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     var parcial = nomes.length > 0 && nomes.length < itens.length;
     var h = '<div class="recusa"><div class="stack g8"><span class="lbl" style="margin:0">O que não vai dar para servir?</span>' +
       itens.map(function (it, i) {
+        if (stIt(p, i) === 'entregue') return '<button type="button" class="opt" style="text-align:left;white-space:normal;min-height:48px" disabled>' + esc(it.qtd) + '× ' + esc(it.nome) + ' · já entregue</button>';
         return '<button type="button" class="opt' + (sel[i] ? ' on' : '') + '" style="text-align:left;white-space:normal;min-height:48px" aria-pressed="' + sel[i] + '" data-a="rcItem" data-i="' + i + '">' + (sel[i] ? '✕ ' : '') + esc(it.qtd) + '× ' + esc(it.nome) + (it.opcao ? ' · ' + esc(it.opcao) : '') + '</button>';
       }).join('') + '</div>' +
       '<div class="stack g8"><span class="lbl" style="margin:0">Motivo</span><div class="row g6" style="flex-wrap:wrap">' + MOTIVOS.map(function (m) {
@@ -893,22 +1043,27 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       h += '<form data-form="salvarItem" class="card-strong stack g12"><h2>' + (S.ni.id ? 'Editar item' : 'Novo item') + '</h2>' +
         (S.ni.id ? '<p class="muted" style="font-size:13px">A mudança vale para os próximos pedidos. O que já foi pedido continua com o preço de antes.</p>' : '') +
         '<div><label class="lbl" for="ni-nome">Nome</label><input class="input" id="ni-nome" data-bind="ni.nome" value="' + esc(S.ni.nome) + '" placeholder="Ex.: Caipirinha" maxlength="60"></div>' +
-        '<div class="row g10"><div style="flex:1"><label class="lbl" for="ni-preco">Preço</label><input class="input" id="ni-preco" inputmode="decimal" data-bind="ni.preco" value="' + esc(S.ni.preco) + '" placeholder="22,00"></div>' +
+        '<div class="row g10"><div style="flex:1"><label class="lbl" for="ni-preco">Preço</label><input class="input" id="ni-preco" inputmode="decimal" data-bind="ni.preco" value="' + esc(S.ni.preco) + '" placeholder="Sem preço = oculto"></div>' +
         '<div style="flex:1"><label class="lbl" for="ni-cat">Categoria</label><input class="input" id="ni-cat" data-bind="ni.cat" value="' + esc(S.ni.cat) + '" placeholder="Drinks" list="cats" maxlength="30"></div></div>' +
         '<datalist id="cats">' + categorias().slice(1).filter(function (c) { return c !== 'Destaques'; }).map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join('') + '</datalist>' +
         '<div><label class="lbl" for="ni-desc">Descrição (opcional)</label><input class="input" id="ni-desc" data-bind="ni.desc" value="' + esc(S.ni.desc) + '" placeholder="Ex.: bem gelada" maxlength="80"></div>' +
         '<div><label class="lbl" for="ni-op">Opções para escolher (opcional)</label><input class="input" id="ni-op" data-bind="ni.opcoes" value="' + esc(S.ni.opcoes) + '" placeholder="Limão, Maracujá, Morango" maxlength="120"></div>' +
         '<label class="row g10" style="min-height:44px;font-size:15px"><input type="checkbox" data-bind="ni.destaque" style="width:24px;height:24px;accent-color:var(--color-secondary-dark)"' + (S.ni.destaque ? ' checked' : '') + '> Mostrar em Destaques</label>' +
+        '<label class="row g10" style="min-height:44px;font-size:15px"><input type="checkbox" data-bind="ni.cozinha" style="width:24px;height:24px;accent-color:var(--color-secondary-dark)"' + (S.ni.cozinha ? ' checked' : '') + '> Preparado na cozinha (vai para a tela da cozinha)</label>' +
         '<div class="row g8"><button class="btn btn-primary btn-lg" style="flex:2" type="submit"' + (S.busy ? ' disabled' : '') + '>' + (S.ni.id ? 'Salvar alterações' : 'Salvar item') + '</button><button class="btn btn-ghost btn-lg" style="flex:1" type="button" data-a="novoToggle">Cancelar</button></div></form>';
-    } else h += '<div class="banner soft">Acabou alguma coisa? Toque em <strong>Disponível</strong> e o item aparece como indisponível no celular do cliente na hora.</div>';
+    } else {
+      var semPreco = S.cardapio.filter(function (i) { return !(Number(i.preco) > 0); }).length;
+      if (semPreco) h += '<div class="banner warn">' + semPreco + ' ite' + (semPreco > 1 ? 'ns estão' : 'm está') + ' sem preço e não aparece' + (semPreco > 1 ? 'm' : '') + ' para o cliente. Toque em <strong>Editar</strong> para colocar o preço.</div>';
+      h += '<div class="banner soft">Acabou alguma coisa? Toque em <strong>Disponível</strong> e o item aparece como indisponível no celular do cliente na hora.</div>';
+    }
     if (S.okCard && !S.cardapio.length) h += '<div class="card stack g10"><p>O cardápio está vazio. Cadastre seus itens em <strong>Novo item</strong> ou comece com um cardápio de exemplo.</p><button class="btn btn-secondary btn-block" data-a="seed"' + (S.busy ? ' disabled' : '') + '>Carregar cardápio de exemplo</button></div>';
     h += S.cardapio.map(function (i) {
       var del = S.confirmDel === i.id;
       return '<div class="row g12" style="padding:10px 0;border-bottom:1px solid var(--color-border)">' +
         '<div class="foto" style="width:52px;height:52px" aria-hidden="true">' + I.img(20) + '</div>' +
         '<div class="stack" style="flex:1;min-width:0;gap:2px"><div style="font-weight:600;font-size:15px">' + esc(i.nome) + '</div>' +
-        '<div class="muted" style="font-size:12px">' + esc(i.cat || 'Outros') + (i.destaque ? ' · destaque' : '') + (i.opcoes && i.opcoes.length ? ' · ' + i.opcoes.length + ' opções' : '') + '</div>' +
-        '<div class="row g10"><strong class="num" style="font-size:14px">' + brl(i.preco) + '</strong>' +
+        '<div class="muted" style="font-size:12px">' + esc(i.cat || 'Outros') + (i.cozinha ? ' · cozinha' : '') + (i.destaque ? ' · destaque' : '') + (i.opcoes && i.opcoes.length ? ' · ' + i.opcoes.length + ' opções' : '') + '</div>' +
+        '<div class="row g10">' + (Number(i.preco) > 0 ? '<strong class="num" style="font-size:14px">' + brl(i.preco) + '</strong>' : '<span class="status status-warning" style="font-size:12px">Sem preço · oculto</span>') +
         '<button class="linkbtn" style="font-size:13px;min-height:32px" data-a="editItem" data-id="' + esc(i.id) + '">Editar</button>' +
         '<button class="linkbtn" style="font-size:13px;min-height:32px;color:' + (del ? 'var(--color-danger)' : 'var(--color-text-secondary)') + '" data-a="del" data-id="' + esc(i.id) + '">' + (del ? 'Confirmar remoção' : 'Remover') + '</button></div></div>' +
         '<button class="toggle' + (i.acabou ? ' off' : '') + '" data-a="acabou" data-id="' + esc(i.id) + '" aria-pressed="' + (!i.acabou) + '">' + (i.acabou ? 'Indisponível' : 'Disponível') + '</button></div>';
@@ -923,10 +1078,12 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     // Venda só conta quando o dono confirma o pagamento no fechamento (parcial ou total)
     var fs = S.fechamentos.filter(function (f) { return (f.em || 0) >= ini; });
     var ps = S.pedidos.filter(function (p) { return (p.criadoEm || 0) >= ini; });
-    var vendas = fs.reduce(function (t, f) { return t + (Number(f.total) || 0); }, 0);
+    var servicoTot = fs.reduce(function (t, f) { return t + (Number(f.servico) || 0); }, 0);
+    var vendas = fs.reduce(function (t, f) { return t + (Number(f.total) || 0) - (Number(f.servico) || 0); }, 0);
+    var nBalcao = fs.filter(function (f) { return f.tipo === 'balcao'; }).length;
     var descontos = fs.reduce(function (t, f) { return t + (Number(f.desconto) || 0); }, 0);
-    var contas = {}; fs.forEach(function (f) { if (f.tipo !== 'parcial') contas[f.sid || f.id] = true; });
-    var porConta = {}; fs.forEach(function (f) { var k = f.sid || f.id; if (contas[k]) porConta[k] = (porConta[k] || 0) + (Number(f.total) || 0); });
+    var contas = {}; fs.forEach(function (f) { if (f.tipo === 'total' || !f.tipo) contas[f.sid || f.id] = true; });
+    var porConta = {}; fs.forEach(function (f) { var k = f.sid || f.id; if (contas[k]) porConta[k] = (porConta[k] || 0) + (Number(f.total) || 0) - (Number(f.servico) || 0); });
     var nContas = Object.keys(contas).length;
     var media = nContas ? Object.keys(porConta).reduce(function (t, k) { return t + porConta[k]; }, 0) / nContas : null;
     var parciais = fs.filter(function (f) { return f.tipo === 'parcial'; }).length;
@@ -957,8 +1114,9 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     if (!S.okPed || !S.okFech) return h + '<p class="muted">Carregando…</p></main>';
     if (!ps.length && !fs.length) return h + '<div class="banner soft">Ainda não há pedidos neste período. Os números aparecem aqui assim que os clientes começarem a pedir.</div></main>';
     h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' +
-      tile('Vendas', brl(vendas), 'pagamentos confirmados') + tile('Contas fechadas', nContas, parciais ? parciais + ' pagamento' + (parciais > 1 ? 's' : '') + ' parcia' + (parciais > 1 ? 'is' : 'l') : '') +
+      tile('Vendas', brl(vendas), 'pagamentos confirmados, sem os 10%') + tile('Contas fechadas', nContas, [parciais ? parciais + ' pagamento' + (parciais > 1 ? 's' : '') + ' parcia' + (parciais > 1 ? 'is' : 'l') : '', nBalcao ? nBalcao + ' no balcão' : ''].filter(Boolean).join(' · ')) +
       tile('Média por conta', media === null ? '—' : brl(media), '') + tile('Itens vendidos', nItens, ps.length + (ps.length === 1 ? ' pedido feito' : ' pedidos feitos')) + '</div>';
+    if (servicoTot > 0) h += '<div class="line" style="font-size:14px"><span class="muted">Serviço dos garçons</span><strong class="v">' + brl(servicoTot) + '</strong></div>';
     if (descontos > 0) h += '<div class="line" style="font-size:14px"><span class="muted">Descontos dados</span><strong class="v">' + brl(descontos) + '</strong></div>';
     if (nAbertas) h += '<div class="banner info">Em aberto agora: <strong class="num">' + brl(emAberto) + '</strong> em ' + nAbertas + ' conta' + (nAbertas > 1 ? 's' : '') + '. Entra nas vendas quando o pagamento for confirmado no fechamento.</div>';
     if (top.length) h += '<section class="stack g12"><h2>Mais vendidos</h2>' + top.map(function (t) {
@@ -982,7 +1140,12 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         '<div class="disp" style="font-weight:800;font-size:16px">Nº ' + pad2(i) + '</div>' + tag + '<a href="#gs-' + i + '" style="font-size:13px;font-weight:600">Abrir aqui</a></div>';
     }
     var nomeVal = S.cfgNome == null ? S.config.nome : S.cfgNome;
-    return headerBarraca('QR Codes') + '<main class="stack g16" style="padding:16px">' + banners() +
+    var spV = S.servIn == null ? String(servPct()) : S.servIn;
+    return headerBarraca('Ajustes') + '<main class="stack g16" style="padding:16px">' + banners() +
+      '<section class="card stack g10"><span class="lbl" style="margin:0">Logo da barraca</span>' +
+      (S.config.logo ? '<div class="row g12">' + logoBarraca(72) + '<p class="muted" style="font-size:13px;flex:1">Aparece para o cliente ao escanear o QR, no topo do cardápio e nas telas da barraca e da cozinha.</p></div>' : '<p class="muted" style="font-size:13px">Envie o logo para ele aparecer para o cliente ao escanear o QR, no topo do cardápio e nas telas da barraca e da cozinha.</p>') +
+      '<div class="row g8"><label class="btn btn-secondary" style="flex:1" for="logo-file">' + I.img(18) + (S.config.logo ? ' Trocar logo' : ' Enviar logo') + '</label><input id="logo-file" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0">' +
+      (S.config.logo ? '<button class="btn btn-ghost" data-a="logoRemover">Remover</button>' : '') + '</div></section>' +
       '<form data-form="salvarNome" class="card stack g10"><label class="lbl" for="cfg-nome" style="margin:0">Nome da barraca</label>' +
       '<div class="row g8"><input class="input" id="cfg-nome" data-bind="cfgNome" value="' + esc(nomeVal) + '" maxlength="40"><button class="btn btn-dark" type="submit">Salvar</button></div></form>' +
       '<section class="card stack g10"><div class="row between g8"><span class="lbl" style="margin:0">PIN do dono</span>' + (S.config.pinHash ? '<span class="status status-success">' + I.check(14) + ' Criado</span>' : '<span class="status status-warning">Ainda não criado</span>') + '</div>' +
@@ -993,9 +1156,18 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         '<div><label class="lbl" for="pin-nv2">Repita o novo PIN</label><input class="input" id="pin-nv2" type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-bind="pinNovo2" value="' + esc(S.pinNovo2) + '"></div>' +
         '<div class="row g8"><button class="btn btn-primary" style="flex:2" type="submit"' + (S.busy ? ' disabled' : '') + '>Salvar PIN</button><button class="btn btn-ghost" style="flex:1" type="button" data-a="pinTrocaAbrir">Cancelar</button></div></form>'
         : '<button class="btn btn-secondary" data-a="pinTrocaAbrir">' + (S.config.pinHash ? 'Trocar PIN' : 'Criar PIN') + '</button>') + '</section>' +
+      '<section class="card stack g10"><div class="row between g8"><span class="lbl" style="margin:0">Código da cozinha</span>' + (S.config.cozinhaHash ? '<span class="status status-success">' + I.check(14) + ' Criado</span>' : '<span class="status status-warning">Ainda não criado</span>') + '</div>' +
+      '<p class="muted" style="font-size:13px">Abre a tela da cozinha. No aparelho da cozinha, abra o link geral, toque em <strong>Cozinha</strong> e digite este código.</p>' +
+      (S.cozTroca ? '<form data-form="cozSalvar" class="stack g10"><div><label class="lbl" for="coz-1">Código (4 a 6 números)</label><input class="input" id="coz-1" type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-bind="cozIn" value="' + esc(S.cozIn) + '"></div>' +
+        '<div><label class="lbl" for="coz-2">Repita o código</label><input class="input" id="coz-2" type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-bind="cozIn2" value="' + esc(S.cozIn2) + '"></div>' +
+        '<div class="row g8"><button class="btn btn-primary" style="flex:2" type="submit"' + (S.busy ? ' disabled' : '') + '>Salvar código</button><button class="btn btn-ghost" style="flex:1" type="button" data-a="cozTrocaAbrir">Cancelar</button></div></form>'
+        : '<button class="btn btn-secondary" data-a="cozTrocaAbrir">' + (S.config.cozinhaHash ? 'Trocar código' : 'Criar código') + '</button>') + '</section>' +
+      '<form data-form="servSalvar" class="card stack g10"><label class="lbl" for="serv-in" style="margin:0">Serviço do garçom (%)</label><p class="muted" style="font-size:13px">Somado no fechamento da conta. Não vale para pedidos de balcão. Use 0 para não cobrar.</p>' +
+      '<div class="row g8"><input class="input" id="serv-in" type="number" inputmode="numeric" min="0" max="30" data-bind="servIn" value="' + esc(spV) + '"><button class="btn btn-dark" type="submit">Salvar</button></div></form>' +
       '<p class="muted" style="font-size:14px">São ' + POOL + ' plaquinhas fixas, que nunca mudam. As de 01 a ' + pad2(N()) + ' vão nos guarda-sóis do formato. As demais servem para avulsos e guarda-sóis extras, seguindo a sequência.</p>' +
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">' + cards + '</div>' +
-      '<a href="#" class="btn btn-ghost btn-block">Tela inicial do teste</a></main>';
+      '<button class="btn btn-ghost btn-block" data-a="sair" data-t="dono">Sair do painel neste aparelho</button>' +
+      '<a href="#" class="btn btn-ghost btn-block">Tela inicial</a></main>';
   }
 
   function qtdsDraft(p) { return S.draft[p.id] || (p.itens || []).map(function (it) { return Number(it.qtd) || 0; }); }
@@ -1029,7 +1201,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     if (!S.descEdit) return '<button class="btn btn-ghost btn-block" data-a="descAbrir">' + (S.descPct ? 'Mudar desconto (' + S.descPct + '%)' : 'Dar desconto (PIN)') + '</button>';
     if (!pinValido()) return '<section class="card-strong stack g12">' + formPin('descSair', 'Para dar desconto nesta conta.') + '</section>';
     return '<section class="card-strong stack g12"><div class="row between g8"><h2 style="font-size:18px">Desconto</h2><button class="linkbtn" data-a="descSair">Fechar</button></div>' +
-      '<p class="muted" style="font-size:13px">Vale para o que for recebido agora, na conta inteira ou só na parte de uma pessoa.</p>' +
+      '<p class="muted" style="font-size:13px">Vale para o que for recebido agora, na conta inteira ou só na parte de uma pessoa. Os ' + servPct() + '% do garçom são calculados depois do desconto.</p>' +
       '<div class="row g6" style="flex-wrap:wrap">' + [5, 10, 15, 20].map(function (v) {
         var on = S.descPct === v;
         return '<button type="button" class="opt solid' + (on ? ' on' : '') + '" style="min-width:64px" aria-pressed="' + on + '" data-a="descSet" data-v="' + v + '">' + v + '%</button>';
@@ -1063,22 +1235,27 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       secaoEditar(ps);
     if (hist.length) {
       h += '<section class="card stack g8"><h2 style="font-size:17px">Pagamentos desta conta</h2>' + hist.map(function (f) {
-        return '<div class="line" style="font-size:14px"><span>' + hora(f.em) + ' · ' + esc(f.quem || '') + ' · ' + (f.tipo === 'parcial' ? 'parcial' : 'restante') + ' · ' + esc(f.pagamento || '') + (f.descontoPct ? ' · ' + f.descontoPct + '% desc.' : '') + '</span><span class="v">' + brl(f.total) + '</span></div>';
+        return '<div class="line" style="font-size:14px"><span>' + hora(f.em) + ' · ' + esc(f.quem || '') + ' · ' + (f.tipo === 'parcial' ? 'parcial' : 'restante') + ' · ' + esc(f.pagamento || '') + (f.descontoPct ? ' · ' + f.descontoPct + '% desc.' : '') + (f.servico ? ' · com ' + f.servicoPct + '%' : '') + '</span><span class="v">' + brl(f.total) + '</span></div>';
       }).join('') + '<div class="hr"></div><div class="line"><strong>Já recebido</strong><strong class="v">' + brl(hist.reduce(function (t, f) { return t + (Number(f.total) || 0); }, 0)) + '</strong></div></section>';
     }
     var pag = Math.max(1, s.pagantes || 1);
-    h += '<section class="card stack g8"><div class="line" style="align-items:baseline"><span style="font-weight:600">Em aberto</span><span class="big-total" style="font-size:28px">' + brl(emAberto) + '</span></div>' +
-      (S.descPct && emAberto > 0 ? '<div class="line" style="color:var(--color-secondary-dark)"><span>Desconto de ' + S.descPct + '%</span><span class="v">− ' + brl(emAberto - comDesconto(emAberto)) + '</span></div><div class="line" style="align-items:baseline"><strong>A receber</strong><span class="big-total" style="font-size:28px">' + brl(comDesconto(emAberto)) + '</span></div>' : '') +
-      (pag > 1 ? '<div class="line muted"><span>Cliente pediu para dividir em ' + pag + '</span><span class="v">' + brl(comDesconto(emAberto) / pag) + ' cada</span></div>' : '') + '</section>' +
+    var V = contaValores(emAberto), sp0 = servPct();
+    h += '<section class="card stack g8"><div class="line" style="align-items:baseline"><span style="font-weight:600">Consumo em aberto</span><span class="num" style="font-size:20px;font-weight:700">' + brl(emAberto) + '</span></div>' +
+      (V.desconto > 0 ? '<div class="line" style="color:var(--color-secondary-dark)"><span>Desconto de ' + S.descPct + '%</span><span class="v">− ' + brl(V.desconto) + '</span></div>' : '') +
+      (sp0 > 0 && emAberto > 0 ? '<div class="line"><span>Serviço do garçom (' + sp0 + '%)' + (S.semServico ? ' · retirado' : '') + '</span><span class="v">' + (S.semServico ? brl(0) : '+ ' + brl(V.servico)) + '</span></div>' +
+        '<button class="linkbtn" style="align-self:flex-start;font-size:13px;min-height:32px" data-a="servToggle">' + (S.semServico ? 'Cobrar os ' + sp0 + '% de novo' : 'Cliente não quer pagar os ' + sp0 + '%') + '</button>' : '') +
+      '<div class="hr"></div><div class="line" style="align-items:baseline"><strong>Total a receber</strong><span class="big-total" style="font-size:28px">' + brl(V.total) + '</span></div>' +
+      (pag > 1 ? '<div class="line muted"><span>Cliente pediu para dividir em ' + pag + '</span><span class="v">' + brl(V.total / pag) + ' cada</span></div>' : '') + '</section>' +
       (emAberto > 0 ? secaoDesconto() : '') +
       '<div style="height:110px"></div></main>' +
-      '<div class="bottom"><div class="inner"><button class="btn btn-primary btn-lg btn-block" data-a="pago"' + (S.busy ? ' disabled' : '') + '>' + I.check(22) + (emAberto > 0 ? ' Receber ' + brl(comDesconto(emAberto)) + ' e liberar' : ' Liberar guarda-sol') + '</button></div></div></div>';
+      '<div class="bottom"><div class="inner"><button class="btn btn-primary btn-lg btn-block" data-a="pago"' + (S.busy ? ' disabled' : '') + '>' + I.check(22) + (emAberto > 0 ? ' Receber ' + brl(contaValores(emAberto).total) + ' e liberar' : ' Liberar guarda-sol') + '</button></div></div></div>';
     return h;
   }
 
   // ---------- Render ----------
   function view() {
-    if (S.route.v === 'barraca') return viewBarraca();
+    if (S.route.v === 'barraca') return acessoDono() ? viewBarraca() : viewLogin('dono');
+    if (S.route.v === 'cozinha') return acessoCozinha() ? viewCozinha() : viewLogin('cozinha');
     if (S.route.v === 'cliente') return viewCliente();
     return viewInicio();
   }
@@ -1106,6 +1283,12 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
   // ---------- Ações ----------
   function setPath(path, val) { var parts = path.split('.'), o = S; for (var i = 0; i < parts.length - 1; i++) o = o[parts[i]]; o[parts[parts.length - 1]] = val; }
   function gsRef(n) { return S.db.doc('sessoes/gs-' + n); }
+  function marcarItens(p, idxs, st, extra) {
+    var up = {}; idxs.forEach(function (i) { up['est.' + i] = st; });
+    if (st === 'entregue' && (p.itens || []).every(function (it, i) { return idxs.indexOf(i) >= 0 || stIt(p, i) === 'entregue'; })) { up.status = 'entregue'; up.entregueEm = Date.now(); }
+    if (extra) Object.keys(extra).forEach(function (k) { up[k] = extra[k]; });
+    return S.db.doc('pedidos/' + p.id).update(up);
+  }
 
   function act(a, d) {
     var n, s;
@@ -1187,7 +1370,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         if (!S.cart.length || S.busy) return;
         n = S.route.gs; s = S.sessoes['gs-' + n];
         if (!s || !s.aberta || s.sid !== S.sid) { toast('Esta conta foi fechada.'); render(); return; }
-        var itens = S.cart.map(function (c) { return { id: c.id, nome: c.nome, opcao: c.opcao || '', qtd: c.qtd, preco: c.preco }; });
+        var itens = S.cart.map(function (c) { var ci = S.cardapio.filter(function (x) { return x.id === c.id; })[0]; return { id: c.id, nome: c.nome, opcao: c.opcao || '', qtd: c.qtd, preco: c.preco, coz: !!(ci && ci.cozinha) }; });
         var total = itens.reduce(function (t, x) { return t + x.qtd * x.preco; }, 0);
         var ref = S.db.collection('pedidos').doc();
         S.busy = true; render();
@@ -1221,10 +1404,78 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         return;
       }
       // barraca
-      case 'tab': S.tab = d.t; S.mapaSel = null; S.confirmDel = null; S.fmt = null; S.extForm = null; S.confirmExt = null; S.recusa = null; S.showNovo = false; S.top = true; render(); return;
+      case 'tab': S.tab = d.t; S.balcao = null; S.cozTroca = false; S.mapaSel = null; S.confirmDel = null; S.fmt = null; S.extForm = null; S.confirmExt = null; S.recusa = null; S.showNovo = false; S.top = true; render(); return;
       case 'som': destravarSom(true); manterTelaAcesa(); return;
       case 'atender': w(function () { return gsRef(d.gs).update({ chamado: null, chamadoEm: null, chamadoQuem: null, chamadoPid: null }); }); return;
-      case 'entregue': w(function () { return S.db.doc('pedidos/' + d.id).update({ status: 'entregue', entregueEm: Date.now() }); }); return;
+      case 'entregue': case 'entregueItem': {
+        var pe0 = S.pedidos.filter(function (x) { return x.id === d.id; })[0]; if (!pe0) return;
+        var idxE = a === 'entregueItem' ? [+d.i] : (pe0.itens || []).map(function (it, i) { return i; }).filter(function (i) { return stIt(pe0, i) !== 'entregue'; });
+        w(function () { return marcarItens(pe0, idxE, 'entregue'); });
+        return;
+      }
+      case 'cozPreparo': case 'cozEnviar': case 'cozEnviarItem': {
+        var pc0 = S.pedidos.filter(function (x) { return x.id === d.id; })[0]; if (!pc0 || S.busy) return;
+        var de = a === 'cozPreparo' ? 'novo' : 'preparo', para = a === 'cozPreparo' ? 'preparo' : 'caminho';
+        var idxC = a === 'cozEnviarItem' ? [+d.i] : itensCoz(pc0).filter(function (x) { return x.st === de; }).map(function (x) { return x.i; });
+        if (!idxC.length) return;
+        var extraC = {}; extraC[para === 'preparo' ? 'preparoEm' : 'caminhoEm'] = Date.now();
+        w(function () { return marcarItens(pc0, idxC, para, extraC); }).then(function (ok) { if (ok) toast(para === 'preparo' ? 'Preparo iniciado. A barraca foi avisada.' : (pc0.balcao ? 'Avisamos a barraca que está pronto no balcão.' : 'Enviado. A barraca foi avisada.')); });
+        return;
+      }
+      case 'login': {
+        var dono = S.route.v === 'barraca', p1 = (S.pinIn || '').trim();
+        if (!/^\d{4,6}$/.test(p1)) { toast('O código tem de 4 a 6 números.'); return; }
+        if (dono && !S.config.pinHash) {
+          if (p1 !== (S.pinIn2 || '').trim()) { toast('Os dois PINs não são iguais.'); return; }
+          var hN = hashPin(p1); S.busy = true; render();
+          w(function () { return S.db.doc('config/barraca').set({ pinHash: hN }, { merge: true }); })
+            .then(function (ok) { S.busy = false; if (ok) { LS.set(accKey('dono'), hN); S.pinIn = ''; S.pinIn2 = ''; toast('PIN criado. Guarde bem esse número.'); } render(); });
+          return;
+        }
+        var hL = dono ? hashPin(p1) : hashCozinha(p1), alvo = dono ? S.config.pinHash : S.config.cozinhaHash;
+        if (hL !== alvo) { S.pinIn = ''; toast(dono ? 'PIN incorreto.' : 'Código incorreto.'); render(); return; }
+        LS.set(accKey(dono ? 'dono' : 'cozinha'), hL); S.pinIn = ''; S.top = true; render(); destravarSom(false); manterTelaAcesa(); return;
+      }
+      case 'sair': LS.del(accKey(d.t)); S.tab = 'pedidos'; location.hash = ''; return;
+      case 'cozTrocaAbrir': S.cozTroca = !S.cozTroca; S.cozIn = ''; S.cozIn2 = ''; render(); return;
+      case 'cozSalvar': {
+        var c1 = (S.cozIn || '').trim();
+        if (!/^\d{4,6}$/.test(c1)) { toast('O código tem de 4 a 6 números.'); return; }
+        if (c1 !== (S.cozIn2 || '').trim()) { toast('Os dois códigos não são iguais.'); return; }
+        S.busy = true; render();
+        w(function () { return S.db.doc('config/barraca').set({ cozinhaHash: hashCozinha(c1) }, { merge: true }); })
+          .then(function (ok) { S.busy = false; if (ok) { S.cozTroca = false; S.cozIn = ''; S.cozIn2 = ''; toast('Código da cozinha salvo.'); } render(); });
+        return;
+      }
+      case 'servSalvar': {
+        var sv = Math.round(Number(String(S.servIn == null ? servPct() : S.servIn).replace(',', '.')));
+        if (!(sv >= 0 && sv <= 30)) { toast('Use um valor de 0 a 30%.'); return; }
+        w(function () { return S.db.doc('config/barraca').set({ servicoPct: sv }, { merge: true }); }).then(function (ok) { if (ok) { S.servIn = null; toast(sv ? 'Serviço do garçom: ' + sv + '%.' : 'Sem taxa de serviço.'); } render(); });
+        return;
+      }
+      case 'servToggle': S.semServico = !S.semServico; render(); return;
+      case 'logoRemover': w(function () { return S.db.doc('config/barraca').set({ logo: null }, { merge: true }); }).then(function (ok) { if (ok) toast('Logo removido.'); }); return;
+      case 'balcaoAbrir': S.balcao = 'menu'; S.cart = []; S.obs = ''; S.balcaoNome = ''; S.pagamento = 'Pix'; S.cat = 'Tudo'; S.recusa = null; S.top = true; render(); return;
+      case 'balcaoSair': S.balcao = null; S.cart = []; S.obs = ''; S.top = true; render(); return;
+      case 'balcaoMenu': S.balcao = 'menu'; S.top = true; render(); return;
+      case 'balcaoRevisar': S.balcao = 'revisar'; S.top = true; render(); return;
+      case 'balcaoLancar': {
+        if (!S.cart.length || S.busy) return;
+        var itB = S.cart.map(function (c) { var ci = S.cardapio.filter(function (x) { return x.id === c.id; })[0]; return { id: c.id, nome: c.nome, opcao: c.opcao || '', qtd: c.qtd, preco: c.preco, coz: !!(ci && ci.cozinha) }; });
+        var totB = Math.round(itB.reduce(function (t, x) { return t + x.qtd * x.preco; }, 0) * 100) / 100;
+        var estB = {}; itB.forEach(function (x, i) { if (!x.coz) estB[i] = 'entregue'; });
+        var temCoz = itB.some(function (x) { return x.coz; }), agB = Date.now(), nomeB = (S.balcaoNome || '').trim() || 'Balcão', formaB = S.pagamento;
+        var refB = S.db.collection('pedidos').doc();
+        var pedB = { gs: 0, balcao: true, sid: 'balcao', pid: null, nome: nomeB, quem: nomeB, itens: itB, est: estB, obs: (S.obs || '').trim(), total: totB, status: temCoz ? 'novo' : 'entregue', pago: true, pagoEm: agB, pagamento: formaB, criadoEm: agB };
+        if (!temCoz) pedB.entregueEm = agB;
+        S.busy = true; render();
+        w(function () {
+          return refB.set(pedB).then(function () {
+            return S.db.collection('fechamentos').add({ tipo: 'balcao', gs: 0, sid: 'balcao-' + refB.id, quem: nomeB, bruto: totB, descontoPct: 0, desconto: 0, servicoPct: 0, servico: 0, total: totB, pagamento: formaB, itens: agregarItens([pedB]).linhas, em: agB });
+          });
+        }).then(function (ok) { S.busy = false; if (ok) { S.balcao = null; S.cart = []; S.obs = ''; S.top = true; toast('Pedido de balcão lançado: ' + brl(totB) + ' (' + formaB + ').' + (temCoz ? ' Foi para a cozinha.' : '')); } render(); });
+        return;
+      }
       case 'rcAbrir': {
         var rp = S.pedidos.filter(function (x) { return x.id === d.id; })[0]; if (!rp) return;
         var sel0 = {}; if ((rp.itens || []).length === 1) sel0[0] = true;
@@ -1243,7 +1494,11 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         var agoraR = Date.now(), parcialR = fica.length > 0;
         var rec = { itens: nomesF, motivo: R.motivo, msg: msgRecusa(R.motivo, nomesF, R.texto, parcialR), em: agoraR };
         var upd = { recusa: rec, itensOriginais: pr.itensOriginais || its };
-        if (parcialR) { upd.itens = fica; upd.total = fica.reduce(function (t, it) { return t + (Number(it.qtd) || 0) * (Number(it.preco) || 0); }, 0); }
+        if (parcialR) {
+          var manterR = its.map(function (it, i) { return i; }).filter(function (i) { return !R.sel[i]; });
+          upd.itens = fica; upd.est = remapEst(pr, manterR); upd.total = fica.reduce(function (t, it) { return t + (Number(it.qtd) || 0) * (Number(it.preco) || 0); }, 0);
+          if (fica.every(function (x, i) { return upd.est[i] === 'entregue'; })) { upd.status = 'entregue'; upd.entregueEm = Date.now(); }
+        }
         else { upd.status = 'cancelado'; upd.canceladoEm = agoraR; upd.itens = []; upd.total = 0; }
         var marcarIds = [];
         if (R.motivo === 'acabou' && R.marcar) fora.forEach(function (it) {
@@ -1282,10 +1537,11 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       case 'edSalvar': {
         if (!pinValido()) { toast('Digite o PIN de novo.'); render(); return; }
         var ps2 = S.pedidos.filter(function (x) { return x.id === d.id; })[0]; if (!ps2 || S.busy || ps2.pago) return;
-        var q2 = qtdsDraft(ps2), novos = [];
-        (ps2.itens || []).forEach(function (it, i) { if (q2[i] > 0) novos.push(Object.assign({}, it, { qtd: q2[i] })); });
+        var q2 = qtdsDraft(ps2), novos = [], manter2 = [];
+        (ps2.itens || []).forEach(function (it, i) { if (q2[i] > 0) { novos.push(Object.assign({}, it, { qtd: q2[i] })); manter2.push(i); } });
         var agoraE = Date.now(), base = { itensOriginais: ps2.itensOriginais || ps2.itens, editadoEm: agoraE };
-        var upE = novos.length ? Object.assign(base, { itens: novos, total: novos.reduce(function (t, it) { return t + it.qtd * (Number(it.preco) || 0); }, 0) })
+        var est2 = remapEst(ps2, manter2), todos2 = novos.length && novos.every(function (x, i) { return est2[i] === 'entregue'; });
+        var upE = novos.length ? Object.assign(base, { itens: novos, est: est2, total: novos.reduce(function (t, it) { return t + it.qtd * (Number(it.preco) || 0); }, 0) }, todos2 ? { status: 'entregue' } : {})
           : Object.assign(base, { status: 'cancelado', canceladoEm: agoraE, motivoCancel: 'Cancelado no fechamento', itens: [], total: 0 });
         S.busy = true; render();
         w(function () { return S.db.doc('pedidos/' + ps2.id).update(upE); })
@@ -1304,40 +1560,40 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       }
       case 'abrirFechar': {
         var ss = S.sessoes['gs-' + d.gs];
-        S.fecharGs = +d.gs; S.fecharFoco = ss && ss.chamado === 'parcial' ? ss.chamadoPid : null; S.pagamento = 'Pix'; S.descPct = 0; S.descEdit = false; S.descIn = ''; S.editConta = false; S.draft = {}; S.confirmCancel = null; S.top = true; render(); return;
+        S.fecharGs = +d.gs; S.fecharFoco = ss && ss.chamado === 'parcial' ? ss.chamadoPid : null; S.pagamento = 'Pix'; S.semServico = false; S.descPct = 0; S.descEdit = false; S.descIn = ''; S.editConta = false; S.draft = {}; S.confirmCancel = null; S.top = true; render(); return;
       }
-      case 'voltarFechar': S.fecharGs = null; S.descPct = 0; S.descEdit = false; S.descIn = ''; S.editConta = false; S.draft = {}; S.confirmCancel = null; S.pinOkAte = 0; S.top = true; render(); return;
+      case 'voltarFechar': S.fecharGs = null; S.semServico = false; S.descPct = 0; S.descEdit = false; S.descIn = ''; S.editConta = false; S.draft = {}; S.confirmCancel = null; S.pinOkAte = 0; S.top = true; render(); return;
       case 'pagamento': S.pagamento = d.f; render(); return;
       case 'pagarParte': {
         n = S.fecharGs; s = S.sessoes['gs-' + n]; if (!s || S.busy) return;
         var g = porPessoa(s, S.pedidos.filter(function (x) { return x.sid === s.sid; })).filter(function (x) { return x.key === d.k; })[0];
         if (!g || !g.abertos.length) return;
-        var agora = Date.now(), forma = S.pagamento, bruto = g.emAberto, valor = comDesconto(bruto), pctP = S.descPct, itensP = agregarItens(g.abertos).linhas;
+        var agora = Date.now(), forma = S.pagamento, VP = contaValores(g.emAberto), valor = VP.total, pctP = S.descPct, itensP = agregarItens(g.abertos).linhas;
         S.busy = true; render();
         w(function () {
           return emSerie(g.abertos, function (p) { return S.db.doc('pedidos/' + p.id).update({ pago: true, pagoEm: agora }); })
-            .then(function () { return S.db.collection('fechamentos').add({ tipo: 'parcial', gs: n, sid: s.sid, pid: g.pid || null, quem: g.nome, bruto: bruto, descontoPct: pctP, desconto: Math.round((bruto - valor) * 100) / 100, total: valor, pagamento: forma, itens: itensP, em: agora }); })
+            .then(function () { return S.db.collection('fechamentos').add({ tipo: 'parcial', gs: n, sid: s.sid, pid: g.pid || null, quem: g.nome, bruto: VP.consumo, descontoPct: VP.descontoPct, desconto: VP.desconto, servicoPct: VP.servicoPct, servico: VP.servico, total: valor, pagamento: forma, itens: itensP, em: agora }); })
             .then(function () {
               var up = {};
               if (s.chamado === 'parcial' && (!s.chamadoPid || s.chamadoPid === g.pid)) { up.chamado = null; up.chamadoEm = null; up.chamadoQuem = null; up.chamadoPid = null; }
               if (g.pid && s.participantes && s.participantes[g.pid]) up['participantes.' + g.pid + '.fechadoEm'] = agora; // encerra o celular de quem pagou
               if (Object.keys(up).length) return gsRef(n).update(up);
             });
-        }).then(function (ok) { S.busy = false; if (ok) { S.fecharFoco = null; toast('Parte de ' + g.nome + ' recebida: ' + brl(valor) + (pctP ? ' (' + pctP + '% de desconto)' : '') + '.'); } render(); });
+        }).then(function (ok) { S.busy = false; if (ok) { S.fecharFoco = null; toast('Parte de ' + g.nome + ' recebida: ' + brl(valor) + (pctP ? ' (' + pctP + '% de desconto)' : '') + (VP.servico ? ', com ' + VP.servicoPct + '% do garçom' : '') + '.'); } render(); });
         return;
       }
       case 'pago': {
         n = S.fecharGs; s = S.sessoes['gs-' + n]; if (!s || S.busy) return;
         var abertos = S.pedidos.filter(function (x) { return x.sid === s.sid && !x.pago; });
-        var agora2 = Date.now(), forma2 = S.pagamento, bruto2 = somaPedidos(abertos), resto = comDesconto(bruto2), pct2 = S.descPct;
+        var agora2 = Date.now(), forma2 = S.pagamento, VT = contaValores(somaPedidos(abertos)), resto = VT.total;
         var nomes = porPessoa(s, abertos).filter(function (x) { return x.emAberto > 0; }).map(function (x) { return x.nome; }).join(', ');
         S.busy = true; render();
         w(function () {
           return emSerie(abertos, function (p) { return S.db.doc('pedidos/' + p.id).update({ pago: true, pagoEm: agora2 }); })
-            .then(function () { return S.db.collection('fechamentos').add({ tipo: 'total', gs: n, sid: s.sid, quem: nomes || s.nome, bruto: bruto2, descontoPct: pct2, desconto: Math.round((bruto2 - resto) * 100) / 100, total: resto, pagamento: forma2, pagantes: s.pagantes || 1, itens: agregarItens(abertos).linhas, em: agora2 }); })
+            .then(function () { return S.db.collection('fechamentos').add({ tipo: 'total', gs: n, sid: s.sid, quem: nomes || s.nome, bruto: VT.consumo, descontoPct: VT.descontoPct, desconto: VT.desconto, servicoPct: VT.servicoPct, servico: VT.servico, total: resto, pagamento: forma2, pagantes: s.pagantes || 1, itens: agregarItens(abertos).linhas, em: agora2 }); })
             .then(function () { return gsRef(n).update({ aberta: false, chamado: null, chamadoEm: null, chamadoQuem: null, chamadoPid: null, pagoEm: agora2 }); })
             .then(function () { var ex = S.extras[n]; if (ex && ex.tipo !== 'extra') return S.db.doc('extras/gs-' + n).delete(); });
-        }).then(function (ok) { S.busy = false; if (ok) { S.fecharGs = null; S.mapaSel = null; S.descPct = 0; S.descEdit = false; toast('Conta fechada. ' + nomeGs(n) + ' liberado.'); } render(); });
+        }).then(function (ok) { S.busy = false; if (ok) { S.fecharGs = null; S.mapaSel = null; S.descPct = 0; S.descEdit = false; S.semServico = false; toast('Conta fechada. ' + nomeGs(n) + ' liberado.'); } render(); });
         return;
       }
       case 'mapaSel': S.mapaSel = +d.gs; S.confirmExt = null; render(); return;
@@ -1392,20 +1648,20 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       case 'novoToggle': S.showNovo = !S.showNovo; S.ni = { nome: '', preco: '', cat: '', desc: '', opcoes: '', destaque: false }; render(); return;
       case 'editItem': {
         var ei = S.cardapio.filter(function (x) { return x.id === d.id; })[0]; if (!ei) return;
-        S.ni = { id: ei.id, nome: ei.nome || '', preco: (Number(ei.preco) || 0).toFixed(2).replace('.', ','), cat: ei.cat || '', desc: ei.desc || '', opcoes: (ei.opcoes || []).join(', '), destaque: !!ei.destaque };
+        S.ni = { id: ei.id, nome: ei.nome || '', preco: Number(ei.preco) > 0 ? Number(ei.preco).toFixed(2).replace('.', ',') : '', cat: ei.cat || '', desc: ei.desc || '', opcoes: (ei.opcoes || []).join(', '), destaque: !!ei.destaque, cozinha: !!ei.cozinha };
         S.showNovo = true; S.confirmDel = null; S.top = true; render(); return;
       }
       case 'salvarItem': {
-        var ni = S.ni, nomeI = (ni.nome || '').trim(), preco = parsePreco(ni.preco);
+        var ni = S.ni, nomeI = (ni.nome || '').trim(), preco = String(ni.preco || '').trim() ? parsePreco(ni.preco) : 0;
         if (!nomeI) { toast('Digite o nome do item.'); return; }
         if (!(preco >= 0)) { toast('Digite um preço válido, ex.: 22,00'); return; }
         var opcoes = (ni.opcoes || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
-        var doc = { nome: nomeI, preco: preco, cat: (ni.cat || '').trim() || 'Outros', desc: (ni.desc || '').trim(), opcoes: opcoes, destaque: !!ni.destaque };
+        var doc = { nome: nomeI, preco: preco, cat: (ni.cat || '').trim() || 'Outros', desc: (ni.desc || '').trim(), opcoes: opcoes, destaque: !!ni.destaque, cozinha: !!ni.cozinha };
         var editId = ni.id;
         if (!editId) { doc.acabou = false; doc.ordem = Date.now(); }
         S.busy = true; render();
         w(function () { return editId ? S.db.doc('cardapio/' + editId).update(doc) : S.db.collection('cardapio').add(doc); })
-          .then(function (ok) { S.busy = false; if (ok) { S.ni = { nome: '', preco: '', cat: '', desc: '', opcoes: '', destaque: false }; S.showNovo = false; toast(editId ? 'Item atualizado.' : 'Item salvo.'); } render(); });
+          .then(function (ok) { S.busy = false; if (ok) { S.ni = { nome: '', preco: '', cat: '', desc: '', opcoes: '', destaque: false }; S.showNovo = false; toast((editId ? 'Item atualizado.' : 'Item salvo.') + (preco > 0 ? '' : ' Sem preço, fica oculto para o cliente.')); } render(); });
         return;
       }
       case 'seed': {
@@ -1417,11 +1673,11 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
           ['refri', 'Refrigerante lata', 7, 'Bebidas', '350 ml', ['Cola', 'Guaraná'], false],
           ['agua', 'Água mineral 500 ml', 5, 'Bebidas', '', ['Sem gás', 'Com gás'], false],
           ['caipi', 'Caipirinha', 22, 'Drinks', 'Escolha a fruta', ['Limão', 'Maracujá', 'Morango'], true],
-          ['batata', 'Porção de batata frita', 35, 'Porções', 'Serve 2 a 3 pessoas', [], false],
-          ['isca', 'Isca de peixe', 55, 'Porções', 'Com molho tártaro', [], false]
+          ['batata', 'Porção de batata frita', 35, 'Porções', 'Serve 2 a 3 pessoas', [], false, true],
+          ['isca', 'Isca de peixe', 55, 'Porções', 'Com molho tártaro', [], false, true]
         ];
         S.busy = true; render();
-        w(function () { return emSerie(ex2.map(function (x, k) { return [x, k]; }), function (p) { var x = p[0]; return S.db.doc('cardapio/' + x[0]).set({ nome: x[1], preco: x[2], cat: x[3], desc: x[4], opcoes: x[5], destaque: x[6], acabou: false, ordem: p[1] + 1 }); }); })
+        w(function () { return emSerie(ex2.map(function (x, k) { return [x, k]; }), function (p) { var x = p[0]; return S.db.doc('cardapio/' + x[0]).set({ nome: x[1], preco: x[2], cat: x[3], desc: x[4], opcoes: x[5], destaque: x[6], cozinha: !!x[7], acabou: false, ordem: p[1] + 1 }); }); })
           .then(function (ok) { S.busy = false; if (ok) toast('Cardápio de exemplo carregado.'); render(); });
         return;
       }
@@ -1447,10 +1703,31 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
   });
   document.addEventListener('submit', function (e) { e.preventDefault(); var f = e.target.getAttribute('data-form'); if (f) act(f, {}); });
   document.addEventListener('input', function (e) { var b = e.target.getAttribute && e.target.getAttribute('data-bind'); if (b) setPath(b, e.target.type === 'checkbox' ? e.target.checked : e.target.value); });
-  document.addEventListener('change', function (e) { var b = e.target.getAttribute && e.target.getAttribute('data-bind'); if (b && e.target.type === 'checkbox') setPath(b, e.target.checked); });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'logo-file' && e.target.files && e.target.files[0]) { enviarLogo(e.target.files[0]); return; }
+    var b = e.target.getAttribute && e.target.getAttribute('data-bind'); if (b && e.target.type === 'checkbox') setPath(b, e.target.checked);
+  });
+  // Reduz o logo para no máximo 320 px antes de salvar (fica leve para carregar no celular do cliente)
+  function enviarLogo(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 320 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        var url = cv.toDataURL('image/webp', 0.85); if (url.indexOf('image/webp') < 0) url = cv.toDataURL('image/png');
+        if (url.length > 400000) { toast('Imagem muito pesada. Tente outra.'); return; }
+        w(function () { return S.db.doc('config/barraca').set({ logo: url }, { merge: true }); }).then(function (ok) { if (ok) toast('Logo salvo.'); });
+      };
+      img.onerror = function () { toast('Não foi possível ler essa imagem.'); };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.modal) { S.modal = null; render(); } });
   window.addEventListener('hashchange', function () { applyRoute(); render(); });
-  setInterval(function () { if (S.route.v === 'barraca' && !isTyping()) render(); }, 30000);
+  setInterval(function () { if (painelAtivo() && !isTyping()) render(); }, 30000);
   var rsT = null;
   window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(function () { if (S.route.v === 'barraca' && S.tab === 'mapa' && !isTyping()) render(); }, 200); });
 
@@ -1482,8 +1759,19 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       S.fechamentos = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); S.okFech = true; render();
     }, function () { S.okFech = true; render(); });
     db.collection('pedidos').orderBy('criadoEm', 'desc').limit(1000).onSnapshot(function (snap) {
-      if (S.okPed && S.route.v === 'barraca' && snap.docChanges().some(function (c) { return c.type === 'added' && c.doc.data().status === 'novo'; })) beep();
-      S.todosPedidos = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      var antes = {}; S.todosPedidos.forEach(function (x) { antes[x.id] = x; });
+      var lista = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      if (S.okPed && painelAtivo()) {
+        var chegou = lista.filter(function (x) { return !antes[x.id] && x.status === 'novo'; });
+        if (S.route.v === 'barraca' && chegou.some(function (x) { return !x.balcao; })) beep();
+        else if (S.route.v === 'cozinha' && chegou.some(function (x) { return itensCoz(x).length; })) beep();
+        if (S.route.v === 'barraca') {
+          var saiu = [];
+          lista.forEach(function (x) { var y = antes[x.id]; if (!y) return; itensCoz(x).forEach(function (c) { if (c.st === 'caminho' && stIt(y, c.i) !== 'caminho') saiu.push(localPedido(x) + ' · ' + c.it.nome); }); });
+          if (saiu.length) { beepCurto(); toast('Saiu da cozinha: ' + saiu.join(', ')); }
+        }
+      }
+      S.todosPedidos = lista;
       // cancelados e recusados por inteiro não entram em conta, mapa nem relatório
       S.pedidos = S.todosPedidos.filter(function (p) { return p.status !== 'cancelado'; });
       if (S.route.v === 'cliente') {
@@ -1498,7 +1786,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         var x = d.data(), L = x.linhas, C = x.colunas;
         if (!L || !C) { var tot = Math.max(1, Math.min(MAX_GS, x.guardasois || 12)); C = Math.min(tot, 4); L = Math.ceil(tot / C); }
         while (L * C > MAX_GS) L--;
-        S.config = { nome: x.nome || 'Barraca', linhas: L, colunas: C, pinHash: x.pinHash || null };
+        S.config = { nome: x.nome || 'Barraca', linhas: L, colunas: C, pinHash: x.pinHash || null, cozinhaHash: x.cozinhaHash || null, logo: x.logo || null, servicoPct: x.servicoPct == null ? 10 : Number(x.servicoPct) || 0 };
       }
       S.okCfg = true; checkLoaded(); render();
     }, onErr);
