@@ -175,6 +175,14 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     return m ? m[1].toLowerCase() : 'teste';
   })();
   var BASE_URL = location.origin + location.pathname + '?b=' + BARRACA;
+  // QR impresso traz "&q=1" (escaneamento novo). Lemos a marca e tiramos do endereço na hora:
+  // reabrir o link salvo no celular não conta como escanear de novo.
+  var scanGs = (function () {
+    if (!/[?&]q=1(&|$)/.test(location.search || '')) return null;
+    try { if (history.replaceState) history.replaceState(null, '', location.pathname + '?b=' + BARRACA + location.hash); } catch (e) {}
+    var m = (location.hash || '').match(/^#gs-(\d{1,3})$/);
+    return m ? parseInt(m[1], 10) : null;
+  })();
   var MAX_GS = 30;   // limite do formato (guarda-sóis montados)
   var POOL = 40;     // plaquinhas QR fixas: 1 a 40
 
@@ -340,7 +348,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     if (!S.sid || !em || Date.now() - em > BLOQUEIO_MS) return null;
     if (!sess || sess.sid !== S.sid || !sess.aberta) return 'total';
     var pp = sess.participantes && sess.participantes[S.pid];
-    if (pp && pp.fechadoEm) return 'parcial';
+    if (pp && pp.fechadoEm && S.voltouGs !== n) return 'parcial';
     return null;
   }
   // PIN do dono: guardado só como código embaralhado. Não é segurança forte (o banco ainda
@@ -540,6 +548,20 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     if (!S.okSess) return '<div class="wrap pad stack g16">' + logo(24) + banners() + '<p class="muted">Carregando…</p></div>';
     if (n < 1 || n > POOL) return '<div class="wrap pad stack g16">' + logo(24) + '<div class="banner warn">Este guarda-sol não existe no mapa da barraca. Procure a equipe.</div></div>';
     var bl = bloqueio(n, sess);
+    if (scanGs === n) {
+      // Escaneou a plaquinha de novo: está no guarda-sol, então libera sem PIN
+      scanGs = null;
+      var jaAberta = S.sid && sess && sess.sid === S.sid && sess.aberta;
+      if (bl === 'parcial') {
+        S.voltouGs = n;
+        var upV = {}; upV['participantes.' + S.pid + '.fechadoEm'] = null;
+        w(function () { return gsRef(n).update(upV); });
+        setTimeout(function () { toast('Que bom que você voltou' + (S.meuNome ? ', ' + S.meuNome : '') + '!'); }, 50);
+      } else if (bl === 'total' || (S.sid && !jaAberta)) {
+        LS.del(sidKey(n)); LS.del(sidEmKey(n)); S.sid = null; S.deVolta = true;
+      }
+      bl = bloqueio(n, sess);
+    }
     if (bl) return viewEncerrada(n, bl);
     var joined = S.sid && sess && sess.sid === S.sid;
     if (!joined || !sess.aberta) return viewBoasVindas(n, sess);
@@ -554,7 +576,8 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
       '<div class="stack g12"><div style="font-family:var(--font-heading);font-weight:800;font-size:30px;line-height:1.15">' + esc(S.config.nome) + '</div>' +
       '<div class="gschip" style="background:var(--color-secondary-dark)">' + I.pin(18) + ' Guarda-sol ' + pad2(n) + '</div></div></div><div class="flowbar"></div>' +
       '<form data-form="entrar" class="pad stack g20" style="padding-top:24px">' + banners() +
-      '<div class="stack g8"><h2 style="font-size:24px">Olá! Seja bem-vindo.</h2><p class="muted">Escolha seus favoritos e receba seu pedido sem sair do lugar.</p></div>' +
+      (S.deVolta ? '<div class="stack g8"><h2 style="font-size:24px">Que bom que você voltou' + (S.meuNome ? ', ' + esc(S.meuNome) : '') + '!</h2><p class="muted">Confirme seu nome e é só pedir de novo, sem sair do lugar.</p></div>'
+        : '<div class="stack g8"><h2 style="font-size:24px">Olá! Seja bem-vindo.</h2><p class="muted">Escolha seus favoritos e receba seu pedido sem sair do lugar.</p></div>') +
       (aberta ? '<div class="banner info row g10" style="align-items:flex-start"><span style="flex:none">' + I.users(20) + '</span><span>Este guarda-sol já tem uma conta aberta. Seus pedidos entram na mesma conta, registrados no seu nome.</span></div>' : '') +
       '<div><label class="lbl" for="nome">Como podemos te chamar?</label><input class="input" id="nome" data-bind="nomeInput" value="' + esc(S.nomeInput) + '" placeholder="Seu nome" autocomplete="given-name" maxlength="40"></div>' +
       '<div class="banner soft row g10" style="align-items:flex-start"><span style="color:var(--color-secondary-dark);flex:none">' + I.receipt(20) + '</span><span>O pagamento é feito na barraca, quando você fechar a conta.</span></div>' +
@@ -566,7 +589,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
     var h = '<div class="wrap pad stack g20" style="padding-top:32px">' + (logoBarraca(88) || logo(26)) + banners() +
       '<div class="stack g12"><span style="color:var(--color-success)">' + I.check(40) + '</span>' +
       '<h1>' + (tipo === 'parcial' ? 'Sua parte foi paga' : 'Conta fechada') + '</h1><p class="muted">Obrigado pela visita à ' + esc(S.config.nome) + '. Volte sempre!</p></div>' +
-      '<div class="banner soft">Os pedidos por este celular foram encerrados. Se quiser pedir de novo, chame o garçom para liberar.</div>';
+      '<div class="banner soft">Os pedidos por este link foram encerrados. Para pedir de novo, escaneie outra vez o QR Code do guarda-sol ou chame o garçom.</div>';
     if (!S.config.pinHash) return h + '<button class="btn btn-secondary btn-lg btn-block" data-a="novaConta">Começar uma nova conta</button></div>';
     if (!S.liberar) return h + '<button class="btn btn-ghost btn-block" data-a="liberarAbrir">Liberar este celular (garçom)</button></div>';
     return h + '<form data-form="pinLiberar" class="card-strong stack g12"><h2 style="font-size:18px">Liberar celular</h2><p class="muted" style="font-size:14px">Só a equipe da barraca. Digite o PIN do dono.</p>' +
@@ -1134,7 +1157,7 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
   function tabQr() {
     var cards = '';
     for (var i = 1; i <= POOL; i++) {
-      var url = BASE_URL + '#gs-' + i, inf = infoGs(i);
+      var url = BASE_URL + '&q=1#gs-' + i, inf = infoGs(i);
       var tag = inf.tipo === 'montado' ? '<span class="status status-success">No formato</span>' : inf.tipo === 'avulso' ? '<span class="status status-info">Avulso</span>' : inf.tipo === 'extra' ? '<span class="status status-info">Extra</span>' : emUso(i) ? '<span class="status status-warning">Em uso</span>' : '<span class="status status-unavailable">Reserva</span>';
       cards += '<div class="card stack g8" style="padding:12px;align-items:center"><div class="qr" style="padding:4px" data-qr="' + esc(url) + '" data-size="120"></div>' +
         '<div class="disp" style="font-weight:800;font-size:16px">Nº ' + pad2(i) + '</div>' + tag + '<a href="#gs-' + i + '" style="font-size:13px;font-weight:600">Abrir aqui</a></div>';
@@ -1303,13 +1326,13 @@ header.top{padding:14px 16px 12px;border-bottom:1px solid var(--color-border);ba
         if (s && s.aberta) {
           var sidA = s.sid;
           w(function () { return gsRef(n).update(part); }).then(function (ok) {
-            S.busy = false; if (ok) { S.sid = sidA; LS.set(sidKey(n), sidA); LS.set(sidEmKey(n), String(Date.now())); S.cview = 'menu'; S.top = true; } render();
+            S.busy = false; if (ok) { S.deVolta = false; S.sid = sidA; LS.set(sidKey(n), sidA); LS.set(sidEmKey(n), String(Date.now())); S.cview = 'menu'; S.top = true; } render();
           });
           return;
         }
         var sid = novoId('s'), parts = {}; parts[S.pid] = { nome: nome, em: Date.now() };
         w(function () { return gsRef(n).set({ gs: n, aberta: true, nome: nome, sid: sid, desde: Date.now(), chamado: null, chamadoEm: null, chamadoQuem: null, chamadoPid: null, pagantes: 1, participantes: parts }); })
-          .then(function (ok) { S.busy = false; if (ok) { S.sid = sid; LS.set(sidKey(n), sid); LS.set(sidEmKey(n), String(Date.now())); S.cview = 'menu'; S.top = true; } render(); });
+          .then(function (ok) { S.busy = false; if (ok) { S.deVolta = false; S.sid = sid; LS.set(sidKey(n), sid); LS.set(sidEmKey(n), String(Date.now())); S.cview = 'menu'; S.top = true; } render(); });
         return;
       }
       case 'novaConta': LS.del(sidKey(S.route.gs)); LS.del(sidEmKey(S.route.gs)); S.sid = null; S.cart = []; S.enviado = null; S.pagantes = null; S.top = true; render(); return;
